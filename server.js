@@ -12,6 +12,7 @@ const { Claude, Codex, findTool, killTree } = require('./engines.js');
 const { SideChat, Projects, readPhoto } = require('./projects.js');
 const { createWeb } = require('./refs.js');
 const { imageInfo } = require('./files.js');
+const { createUpdater } = require('./updates.js');
 
 const NAME = fs.readFileSync(path.join(__dirname, 'name.txt'), 'utf8').trim(); // the app's name, kept in that one place
 const DATA_DIR = path.join(process.env.LOCALAPPDATA || os.homedir(), NAME);
@@ -19,7 +20,10 @@ const DATA_DIR = path.join(process.env.LOCALAPPDATA || os.homedir(), NAME);
 const MAX_BODY = 27e6; // a message with six photos of the largest size
 
 // Read once, so a refresh after an update never mixes a new page with an older running app.
-const PAGE = fs.readFileSync(path.join(__dirname, 'window.html'), 'utf8').replaceAll('__NAME__', NAME);
+const asset = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+const PAGE = asset('window.html').replaceAll('__NAME__', NAME)
+  .replace('/*__FEATURE_STYLES__*/', () => ['workspace.css', 'dashboard.css'].map(asset).join('\n'))
+  .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'dashboard.js'].map(asset).join('\n'));
 
 function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser } = {}) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -30,6 +34,8 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   const engines = app.engines = { claude: new Claude(app), codex: new Codex(app) };
   const chats = app.chats = { claude: new SideChat(app, 'claude'), codex: new SideChat(app, 'codex') };
   const projects = app.projects = new Projects(app);
+  const portable = process.env.TANDEM_PORTABLE === '1';
+  const updates = app.updates = createUpdater({ dataDir, emit: app.emit, portable });
   let idle = null, picker = null, job = null;
 
   // Asks the window to draw numbered sheets of small previews, since it can read every picture format and this program cannot.
@@ -73,6 +79,8 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   const thread = b => project(b).thread(b.tid);
   // Everything the page can ask for. Nothing a model writes can reach these.
   const actions = {
+    'agents.save': b => app.agents.save(b), 'agents.remove': b => app.agents.remove(b),
+    'updates.check': () => updates.check(), 'updates.settings': b => updates.setAuto(b), 'updates.download': b => updates.download(b),
     'chat.send': b => side(b).send(b), 'chat.stop': b => side(b).stop(), 'chat.new': b => side(b).reset(),
     'project.create': b => projects.create(b), 'project.remove': b => projects.remove(b.id),
     'project.send': b => project(b).send(b), 'project.update': b => project(b).update(b), 'project.open': b => openFolder(project(b).state.folder), 'project.images': b => project(b).images(), 'project.stop': b => project(b).stop(), 'project.coordinator': b => project(b).setCoordinator(b),
@@ -121,7 +129,8 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
       const feeds = { claude: chats.claude.state, codex: chats.codex.state };
       for (const p of projects.all.values()) { feeds[p.key] = p.state; for (const t of p.threads.values()) feeds[t.key] = t.state; }
       res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
-      res.write(JSON.stringify({ type: 'state', engines: { claude: engines.claude.state, codex: engines.codex.state }, feeds, look, node: process.versions.node, portable: process.env.TANDEM_PORTABLE === '1' }) + '\n');
+      res.write(JSON.stringify({ type: 'state', engines: { claude: engines.claude.state, codex: engines.codex.state },
+        feeds, agents: app.agents.list(), updates: updates.state, look, node: process.versions.node, portable }) + '\n');
       clients.add(res);
       clearTimeout(idle);
       // Window closed (a reload reconnects well within the wait).
@@ -157,6 +166,7 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   }));
   app.close = async () => {
     clearTimeout(idle);
+    await updates.close();
     projects.close();
     await Promise.all([...Object.values(engines).map(e => e.close()), picker && killTree(picker)]);
     projects.close(); // save what the last replies left behind
@@ -205,6 +215,7 @@ async function main() {
   };
   const app = createApp({ onIdle: quit });
   await app.listen();
+  app.updates.start();
   win = spawn(edge, [`--app=${app.url}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--disable-sync', '--disable-extensions', '--window-size=1280,880'], { stdio: 'ignore' });
   win.on('error', quit);
   win.on('exit', () => setTimeout(quit, 3000));

@@ -9,6 +9,7 @@ const files = require('./files.js');
 const refs = require('./refs.js');
 const sprites = require('./sprites.js');
 const plain = require('./plain.js');
+const { Agents } = require('./agents.js');
 
 const MAX_THREADS = 4;   // per message
 const MAX_RUNNING = 2;   // at once, across all projects
@@ -139,6 +140,23 @@ function fitEffort(model, effort) {
   if (!model.efforts.length) return '';
   if (model.efforts.includes(effort)) return effort;
   return ['medium', 'low'].find(x => model.efforts.includes(x)) || model.defaultEffort || model.efforts[0];
+}
+
+// A named agent bypasses the planning call. Only automatic profiles can switch providers.
+function pickAgent(engines, agent, photos) {
+  const app = agent.app || ['codex', 'claude']
+    .filter(a => usable(engines[a]) && midModel(engines[a], photos))
+    .sort((a, b) => used(engines[a]) - used(engines[b]))[0];
+  if (!app) throw fail(photos ? 'No available model can see these photos.' : 'Neither Claude nor Codex is available right now.', 409);
+  const engine = engines[app];
+  if (!usable(engine)) throw fail(`${NAMES[app]} is unavailable. Check Setup or edit this agent.`, 409);
+  const model = agent.model ? engine.state.models.find(m => m.id === agent.model) : midModel(engine, photos);
+  if (!model && agent.model) throw fail('The saved model is unavailable. Edit the agent to choose another model.', 409);
+  if (!model || (photos && !sees(model))) throw fail(photos ? BLIND : 'No model is available.', 409);
+  const effort = agent.effort || fitEffort(model, 'medium');
+  const bad = engine.check(model.id, effort);
+  if (bad) throw fail(bad);
+  return { app, model: model.id, effort };
 }
 
 // What a coordinator reply must look like. Checked again in code by validatePlan.
@@ -282,11 +300,11 @@ class Thread extends Feed {
   async run() {
     const s = this.state, p = this.project, item = s.pending.shift();
     this.cancelled = false;
-    this.patch({ state: 'running', busy: true });
-    const end = (state, summary, extra) => { this.patch({ state: s.pending.length ? 'queued' : state, busy: s.pending.length > 0 }); if (summary) p.report(this, summary, extra); };
+    this.patch({ state: 'running', busy: true, startedAt: Date.now(), finishedAt: null });
+    const end = (state, summary, extra) => { this.patch({ state: s.pending.length ? 'queued' : state, busy: s.pending.length > 0, finishedAt: Date.now() }); if (summary) p.report(this, summary, extra); };
     try {
       await this.app.engines.codex.readLimits();
-      const go = chooseStart(this.app.engines, { app: s.app, model: s.model, effort: s.effort, ...item });
+      const go = chooseStart(this.app.engines, { app: s.app, model: s.model, effort: s.effort, ...item, fixed: item.fixed || !!s.agent?.app });
       if (go.pause) {
         s.pending.unshift(item);
         this.patch({ state: 'paused', busy: false });
@@ -294,22 +312,29 @@ class Thread extends Feed {
       }
       if (go.moved) { this.add('note', go.moved); this.patch({ app: go.app, model: go.model, effort: go.effort, reason: go.moved }); }
 
-      const folder = p.state.folder;
+      if (s.agent) {
+        const bad = this.app.engines[s.app].check(s.model, s.effort);
+        if (bad) throw fail(bad);
+      }
+      // Read-only agents get a bounded text snapshot and the same tool-free turn
+      // as a chat without a folder. Never dispatch their replies to file or sprite writers.
+      const readOnly = s.agent?.readOnly === true, folder = !readOnly && p.state.folder;
       let given = '';
-      if (folder) {
+      if (p.state.folder) {
         if (s.changes?.state !== 'pending') { // nothing waiting for review, so start from the folder as it is now
-          const c = await files.freshCopy(folder, this.dir, p.state.only);
+          const c = await files.freshCopy(p.state.folder, this.dir, p.state.only);
           this.patch({ changes: null });
           if (!s.messages.some(m => m.role === 'note' && m.text.startsWith('Working on a copy')) ) this.add('note', `Working on a copy of ${c.files.length} file${c.files.length === 1 ? '' : 's'}.${c.skipped.length ? ` Left out: ${clip(c.skipped.join(', '), 300)}` : ''}`);
         }
-        if (s.app === 'codex') given = await files.asText(this.dir, item.text);
+        if (readOnly || s.app === 'codex') given = await files.asText(this.dir, item.text);
       }
       if (this.cancelled) { this.add('note', 'Stopped.'); return end('stopped'); }
 
       const fresh = s.session?.app !== s.app, was = s.changes?.review || '', from = s.messages.length;
       const parts = [];
       if (fresh) {
-        parts.push(`You are working on one task in a project called ${JSON.stringify(p.state.name)}. ${!folder ? 'You have no files or tools here: answer in this chat.'
+        parts.push(`You are working on one task in a project called ${JSON.stringify(p.state.name)}. ${readOnly && p.state.folder ? 'You can review the supplied project excerpts. If necessary files are missing, explain what you still need.'
+          : !folder ? 'You have no files or tools here: answer in this chat.'
           : s.app === 'claude' ? 'The current folder is a copy of the project folder. You can read, search, edit and create files in it, and nothing outside it. You cannot run commands. The user reviews your changes before they reach the real folder.'
             : 'You cannot run commands.'}${folder && s.app === 'codex' ? '' : ' Finish with a short plain summary of the result (at most five sentences).'}`);
         const earlier = s.messages.slice(0, s.messages.findLastIndex(m => m.role === 'user' && m.text === item.text)).filter(m => ['user', 'assistant'].includes(m.role)).map(m => `${m.role}: ${m.text}${m.photos ? ` [sent ${m.photos.length} photos, not included here]` : ''}`).join('\n\n');
@@ -319,6 +344,12 @@ class Thread extends Feed {
       const about = p.background();
       if (about && (fresh || about !== s.about)) parts.push(about);
       s.about = about;
+      if (s.agent) {
+        const { name, role, instructions } = s.agent;
+        parts.push([`The user assigned this task to ${JSON.stringify(name)}.`, role && `Role: ${role}`,
+          instructions && `Standing instructions for this agent:\n${instructions}`,
+          readOnly && 'Read-only review. Use the supplied context and answer in chat. You cannot modify files or create pictures.'].filter(Boolean).join('\n'));
+      }
       if (folder && s.app === 'codex') parts.push(EDIT_RULES);
       if (given) {
         const mark = crypto.createHash('sha256').update(given).digest('hex');
@@ -520,6 +551,7 @@ Look at it the way a game artist would. Does the shape read at once as the subje
     try { return await work(); } finally { this.reviewing = false; }
   }
   async apply({ review }) {
+    if (this.state.agent?.readOnly) throw fail('This agent is read-only.', 403);
     const c = this.needPending(String(review));
     return this.exclusive(async () => {
       const undoDir = path.join(this.project.dir, 'undo', `${this.state.id}-${newId()}`);
@@ -536,6 +568,7 @@ Look at it the way a game artist would. Does the shape read at once as the subje
     this.project.add('note', `You discarded the changes from “${this.state.title}”.`);
   }
   async undo() {
+    if (this.state.agent?.readOnly) throw fail('This agent is read-only.', 403);
     const last = this.state.applied.at(-1);
     if (this.active) throw fail('Wait for this thread to finish first.', 409);
     if (!last) throw fail('There is nothing to undo.', 409);
@@ -784,10 +817,24 @@ class Project extends Feed {
     return { app: ready[0], model: m.id, effort: fitEffort(m, 'low') };
   }
 
-  async send({ text, photos, keyOk, force }) {
+  async send({ text, photos, keyOk, force, agentId = '' }) {
     if (needText(text, photos)) throw fail(needText(text, photos));
     if (this.state.busy) throw fail('The coordinator is still working on your last message.', 409);
     const { engines } = this.app;
+    if (agentId !== '') {
+      const agent = this.app.agents.get(agentId);
+      const chosen = pickAgent(engines, agent, !!photos?.length);
+      needKeyOk(agent.app ? [engines[agent.app]] : Object.values(engines), keyOk);
+      photos = savePhotos(this.photoDir, photos);
+      this.add('user', text, photos.length && { photos });
+      const title = clip(`${agent.name} · ${text.trim().replace(/\s+/g, ' ') || 'Photo review'}`, 80);
+      const t = this.addThread({ id: newId(), title, ...chosen, agentId, agent, reason: agent.role || agent.name });
+      this.app.emit({ key: t.key, type: 'feed', state: t.state });
+      this.patch({ threadIds: this.state.threadIds });
+      this.add('started', 'Thread started', { tid: t.state.id, title });
+      t.enqueue({ text, photos, fixed: !!agent.app, auto: { left: 1 } });
+      return t.state.id;
+    }
     if (Object.values(engines).some(e => e.state.status === 'starting')) throw fail('Still starting. Try again in a moment.', 409);
     needKeyOk(Object.values(engines), keyOk);
     force = force === true;
@@ -892,6 +939,7 @@ ${text || '(only photos, no text)'}`;
 class Projects {
   constructor(app) {
     this.app = app;
+    app.agents = new Agents(app);
     this.all = new Map();
     this.queue = [];
     this.running = new Set();

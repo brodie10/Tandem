@@ -3,13 +3,14 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Tandem")]
 [assembly: AssemblyDescription("One workspace for Claude Code and Codex")]
 [assembly: AssemblyProduct("Tandem")]
 [assembly: AssemblyCompany("Tandem contributors")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
 
 internal static class Launcher
 {
@@ -46,6 +47,16 @@ internal static class Launcher
             {
                 app.WaitForExit();
                 int code = app.ExitCode;
+                if (!test && code == 0 && File.Exists(Path.Combine(dir, "Tandem-update.ready")))
+                {
+                    try { InstallUpdate(dir); }
+                    catch (Exception)
+                    {
+                        MessageBox.Show("Tandem could not install the update. Download Tandem.exe from " +
+                            "https://github.com/brodie10/Tandem/releases/latest and save it in a writable folder.",
+                            "Tandem update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
                 if (!test && code != 0)
                 {
                     string error = code == 2 ? "Tandem is already open. Look for it on the taskbar."
@@ -75,6 +86,49 @@ internal static class Launcher
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+    }
+
+    // The running launcher alone determines its installation path. Stage a
+    // sibling for an atomic replacement even when TEMP is on another drive.
+    internal static void InstallUpdate(string dir)
+    {
+        var current = Assembly.GetExecutingAssembly();
+        string installed = current.Location;
+        string[] manifest = File.ReadAllLines(Path.Combine(dir, "Tandem-update.ready"));
+        Version version;
+        if (manifest.Length != 2 || !Version.TryParse(manifest[0] + ".0", out version) ||
+            version <= current.GetName().Version || manifest[1].Length != 64)
+            throw new InvalidDataException();
+
+        string name = installed + "." + Guid.NewGuid().ToString("N");
+        string staging = name + ".tmp";
+        string backup = installed + ".v" + current.GetName().Version.ToString(3) + ".bak";
+        if (File.Exists(backup)) backup = name + ".bak";
+        try
+        {
+            File.Copy(Path.Combine(dir, "Tandem-update.exe"), staging);
+            using (var data = File.OpenRead(staging))
+            using (var sha = SHA256.Create())
+            {
+                string hash = BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+                if (hash != manifest[1]) throw new InvalidDataException();
+            }
+            var next = AssemblyName.GetAssemblyName(staging);
+            if (next.Name != current.GetName().Name || next.Version != version ||
+                FileVersionInfo.GetVersionInfo(staging).ProductName != "Tandem" ||
+                AssemblyName.GetAssemblyName(installed).FullName != current.FullName)
+                throw new InvalidDataException();
+
+            // Do not delete the existing executable or fall back to overwriting
+            // it. On unsupported/read-only volumes the user can update manually.
+            File.Replace(staging, installed, backup);
+        }
+        catch
+        {
+            if (!File.Exists(installed) && File.Exists(backup)) File.Move(backup, installed);
+            throw;
+        }
+        finally { if (File.Exists(staging)) File.Delete(staging); }
     }
 
     private static Stream ReadResource(string name)

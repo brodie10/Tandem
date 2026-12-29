@@ -15,10 +15,31 @@ For example, ask Tandem to update the installation guide and add tests for a sep
 
 ## What's inside
 
+- **Custom agents** let you reuse a role, instructions, provider, model, effort and file permissions across projects.
+- **Agent dashboard** shows running, queued, waiting and finished tasks across projects. Filter by status or project, search for an agent or model, and open a thread or its file review.
 - **Projects** keep a goal, instructions, conversations and review history together.
 - **Side-by-side chats** let you ask Claude and Codex questions directly.
 - **File review** shows additions, edits and deletions. Conflicts stop a batch from overwriting newer changes.
 - **Pictures** support image attachments, sprite sheets and optional web reference search with Codex.
+
+## Assign a custom agent
+
+1. Open **Custom agents** in the sidebar. Choose **New agent** or start with Code reviewer, UI developer or Test writer.
+2. Set a role and instructions. Leave the provider on **Automatic** or choose Claude Code or Codex. A connected provider offers model and effort choices.
+3. Pick **Read only** for a chat response based on a limited snapshot of project text. Pick **Suggest edits** to prepare changes on a working copy for your review.
+4. Select **Use agent** and choose a project, or pick the agent above the project message box. Each assignment starts a dedicated thread. Reply in that thread to continue it. Choose **Project planner** to resume automatic task splitting.
+
+Editing or deleting a saved profile leaves existing threads intact. They keep the original instructions and file permissions. Profiles are saved locally in `%LOCALAPPDATA%\Tandem\agents.json`. Only include instructions you want sent to the selected provider.
+
+## Windows updates
+
+If you have v0.1.0, download the latest executable once and replace the old one while Tandem is closed. Your projects and settings stay in place.
+
+From v0.2.0, **Settings → Software updates** checks GitHub for the latest stable release when Tandem starts and every 12 hours while it runs. You can disable checks or check manually. Checks send no chats, agent instructions or project files.
+
+The portable app offers **Download and install on exit**. You can opt into automatic downloads and installation on normal exit. The build is unsigned, so enable this only if you trust releases from this repository. Tandem compares the download size and SHA-256 digest with GitHub's metadata. The launcher rechecks the digest, application identity and version before replacing the executable in a writable folder. Open Tandem again to use the new version. The previous executable is kept beside it as a `.bak` file.
+
+When running from source, updates are informational. Update your checkout to use the latest code.
 
 ## Privacy and costs
 
@@ -43,7 +64,7 @@ You can also double-click `Open Tandem.vbs` in the source checkout if Windows Sc
 Run these commands from the repository root. Tests use temporary directories and do not send AI requests.
 
 ```powershell
-node --test test/files.test.js
+node --test
 node packaging/self-test.js
 node packaging/build.js
 ```
@@ -57,7 +78,9 @@ Get-FileHash .\Tandem.exe -Algorithm SHA256
 Start-Process .\Tandem.exe -ArgumentList '--self-test' -Wait -PassThru | Select-Object ExitCode
 ```
 
-A successful self-test returns exit code 0. It checks that the bundled app starts, serves its interface, rejects unauthorized requests and can create and remove a temporary project.
+A successful self-test returns exit code 0. It checks the bundled interface, local request permissions, custom agents, update preferences and a temporary project.
+
+For a new release, match `version.txt` and the assembly version in `packaging/Launcher.cs`. Build from the tagged source, use a stable tag such as `v0.2.0` and attach `Tandem.exe` and `Tandem.exe.sha256` to the GitHub release. The updater expects the exact executable name and GitHub's release asset digest.
 
 ## Contributing
 
