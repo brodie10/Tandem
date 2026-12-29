@@ -18,7 +18,9 @@ async function until(predicate) {
 }
 
 async function fixture(t, withFiles = false) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-team-'));
+  // Windows can report TEMP with an 8.3 alias. Use the canonical path so
+  // genuine review fixtures pass the same path check as the staged files.
+  const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'tandem-team-'));
   const calls = [], events = [];
   const app = { dataDir: path.join(root, 'data'), workDir: path.join(root, 'empty'),
     engines: {}, emit(e) { events.push(e); } };
