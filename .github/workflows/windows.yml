@@ -32,3 +32,52 @@ jobs:
             dist/Tandem.exe.sha256
           if-no-files-found: error
           retention-days: 14
+
+  harness:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Install the pinned Harness CLI in a temporary directory
+        run: npm install --no-audit --no-fund --ignore-scripts --prefix "$env:RUNNER_TEMP\dsh" @deepseek-ai/dsh@0.4.0-rc.1
+      - name: Verify the Harness account probe without signing in
+        run: |
+          @'
+          const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+          const { spawnSync } = require('node:child_process');
+          const cli = path.join(process.env.RUNNER_TEMP, 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js');
+          const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-harness-test-'));
+          const run = async (args, receive) => {
+            const result = spawnSync(process.execPath, [cli, ...args], {
+              cwd: dir, env: require('./accounts').accountEnv('deepseek'), timeout: 30000,
+              input: '{"type":"probe"}\n', encoding: 'utf8',
+            });
+            if (result.error) throw result.error;
+            console.log('Harness exit', result.status);
+            console.log(result.stdout.slice(0, 400));
+            if (result.status !== 0) console.log(result.stderr.slice(0, 2500));
+            if (!/^tandem-model-ready-v1\r?\n{"type":"signed-out"}\s*$/.test(result.stdout) || result.status !== 0)
+              throw Error('Harness did not report a signed-out account');
+            for (const line of result.stdout.trim().split(/\r?\n/)) receive(line, () => {}, () => {});
+            return { code: result.status };
+          };
+          run.cwd = dir;
+          const { probe } = require('./account-deepseek');
+          probe(run).then(() => { throw Error('Unexpected active account'); }, e => {
+            // The smoke test supplies stdin to the real CLI directly. Exercise
+            // normal account detection through the asynchronous runner as well.
+            if (e.reason !== 'login') throw e;
+            const { openAccount } = require('./accounts');
+            return require('node:assert/strict').rejects(
+              openAccount('deepseek', AbortSignal.timeout(45000), { find: () => [process.execPath, cli] }),
+              { reason: 'login' });
+          }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
+          '@ | node
