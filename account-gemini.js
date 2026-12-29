@@ -11,10 +11,10 @@ const failed = () => new Error('Antigravity could not complete the request.');
 const valid = /^gemini-[a-z0-9.-]{1,100}$/;
 
 async function probe(run) {
-  const status = await run(['login', '--status', ...overrides]);
+  const status = await run([...overrides, 'login', '--status']);
   if (status.code === 1) return false;
   if (status.code !== 0) throw failed();
-  const { code, stdout } = await run(['models', ...overrides]);
+  const { code, stdout } = await run([...overrides, 'models']);
   if (code !== 0) throw failed();
   const models = new Map();
   for (const line of stdout.split(/\r?\n/)) {
@@ -46,4 +46,4 @@ async function ask(run, { text, model, schema }) {
   return response;
 }
 
-module.exports = { binary: 'agy', loginArgs: ['login', ...overrides], probe, ask };
+module.exports = { binary: 'agy', loginArgs: [...overrides, 'login'], probe, ask };

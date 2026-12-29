@@ -27,16 +27,16 @@ async function fixture(t, { signedIn = false, login, probe, ask } = {}) {
       async invoke(call) {
         const { args, input } = call;
         commands.push(args);
-        if (args[0] === 'login' && args[1] === '--status') {
+        if (args.includes('login') && args.includes('--status')) {
           if (probe) return probe(call);
           return { code: signedIn ? 0 : 1, stdout: 'private-cli-data' };
         }
-        if (args[0] === 'login') {
+        if (args.includes('login')) {
           if (login) return login(call);
           signedIn = true;
           return { code: 0, stdout: 'private-cli-data' };
         }
-        if (args[0] === 'models') return { code: 0, stdout: model + '  Gemini Neon (Medium)\nother-model Other\n' };
+        if (args.includes('models')) return { code: 0, stdout: model + '  Gemini Neon (Medium)\nother-model Other\n' };
         prompts.push(JSON.parse(input).message.content);
         return ask ? ask(call) : answer('Reply ' + prompts.length);
       },
@@ -65,7 +65,7 @@ async function fixture(t, { signedIn = false, login, probe, ask } = {}) {
   }
   const chat = app.chats.gemini.state;
   async function send(text) {
-    await post('chat.send', { side: 'gemini', model, text });
+    await post('chat.send', { side: 'gemini', model, text, keyOk: true });
     for (let i = 0; chat.busy && i < 400; i++) await delay(10);
     assert.equal(chat.busy, false);
     return chat.messages.at(-1);
@@ -77,7 +77,7 @@ test('Account login enables text chat, pins Gemini and clears context on disconn
   const { post, send, engine, prompts, commands } = await fixture(t);
   assert.deepEqual(commands, []);
   await post('provider.signin');
-  assert.deepEqual(commands.map(a => a[0]), ['login', 'login', 'login', 'models']);
+  assert.deepEqual(commands.map(a => a[3]), ['login', 'login', 'login', 'models']);
   assert.equal(engine.state.status, 'ready');
   assert.equal(engine.state.auth, 'account');
   assert.deepEqual(engine.state.models.map(m => m.id), [model]);
@@ -95,7 +95,7 @@ test('Account login enables text chat, pins Gemini and clears context on disconn
   await post('provider.signin');
   assert.equal((await send('New conversation')).text, 'Reply 3');
   assert.doesNotMatch(prompts[2], /First question|Second question|Reply [12]/);
-  assert.equal(commands.filter(a => a[0] === 'login' && !a.includes('--status')).length, 1);
+  assert.equal(commands.filter(a => a.includes('login') && !a.includes('--status')).length, 1);
 });
 
 test('An existing Google session skips login and validates structured replies', async t => {
@@ -105,7 +105,7 @@ test('An existing Google session skips login and validates structured replies', 
     signedIn: true, ask: () => answer('ignored', outputs.shift()),
   });
   await post('provider.signin');
-  assert.deepEqual(commands.map(a => a[0]), ['login', 'models']);
+  assert.deepEqual(commands.map(a => a[3]), ['login', 'models']);
   const opts = { model, once: true, text: 'Summarize', schema: SCHEMA };
   assert.deepEqual((await engine.turn(opts).done).output, valid);
   assert.ok((await engine.turn(opts).done).error);
