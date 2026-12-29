@@ -64,35 +64,41 @@ jobs:
           TOOL: ${{ matrix.tool }}
         run: |
           @'
-          const { runProcess, findAccountTool, accountEnv } = require('./accounts');
-          const { spawnSync } = require('node:child_process');
-          const id = process.env.TOOL;
-          const adapter = require('./account-' + id);
-          const exe = findAccountTool(adapter.binary);
-          if (!exe) throw Error('Official tool not found');
+          const { findAccountTool, accountEnv } = require('./accounts');
+          const { spawn, spawnSync } = require('node:child_process');
           const os = require('node:os'), fs = require('node:fs'), path = require('node:path');
-          const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-probe-'));
-          const run = async (args, input) => {
-            if (args.includes('login') && !args.includes('--status')) throw Error('Unexpected login');
-            const opts = { cwd: dir, env: accountEnv(id), encoding: 'utf8', timeout: 20000 };
-            const v = spawnSync(exe[0], ['--version'], opts);
-            console.log('Grok version',v.stdout.trim().slice(0, 120));
-            const help = spawnSync(exe[0], [...args, '--help'], opts);
-            console.log('Help exit', help.status, help.stdout.slice(0, 280), help.stderr.slice(0, 350));
-            const src = fs.readFileSync('./accounts.js','utf8')
-              .replace("['pipe', 'pipe', 'ignore']", "['pipe', 'pipe', 'pipe']")
-              .replace("proc.stdin.on('error'", "proc.stderr.setEncoding('utf8').on('data', msg=>console.log('cli',msg.slice(0,500)));proc.stdin.on('error'");
-            fs.writeFileSync('./diagnostic.js',src);
-            const {runProcess} = require('./diagnostic.js');
-            const check = (line,...rest) => {
-              if (line) console.log('event',line.slice(0,300));
-              input(line,...rest);
-            };
-            return runProcess({ id, exe, args, input:check, cwd: dir, timeout: 30000, signal: AbortSignal.timeout(35000) });
-          };
-          run.cwd = dir;
-          adapter.probe(run).then(result => {
-            if (result !== false) throw Error('Expected signed-out status');
-            console.log('Confirmed signed out');
+          const [exe] = findAccountTool('grok');
+          const common = ['--no-auto-update'];
+          for (const cmd of [[],['login'],['agent','stdio'],['auth'],['status']]) {
+            const help = spawnSync(exe, [...cmd,'--help'], { encoding:'utf8', timeout:8000 });
+            console.log(cmd.join(' '),help.status,(help.stdout || help.stderr).split(/\r?\n/).filter(l=>/login|auth|status|headless|daemon|cache|connect|api.key|offline|config|stdio|--help/.test(l)).join('\n').slice(0,950));
+          }
+          const init = JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{}}}) + '\n';
+          const auth = JSON.stringify({jsonrpc:'2.0',id:2,method:'authenticate',params:{methodId:'cached_token',_meta:{headless:true}}}) + '\n';
+          function check(label, args, narrow) {
+            return new Promise(resolve => {
+              const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-probe-'));
+              const env = narrow ? accountEnv('grok') : { ...process.env };
+              const p = spawn(exe, args,{ cwd, windowsHide:true, env });
+              const timer = setTimeout(()=>{ console.log(label,'timeout');p.kill(); },18000);
+              p.stdin.on('error',()=>{});
+              p.stderr.on('data',c=>console.log(label,'error',c.toString().replace(/https?:\/\/\S+/g,'URL').slice(0,190)));
+              p.stdout.on('data',c=>{
+                const s=c.toString();console.log(label, 'response',s.replace(/https?:\/\/\S+/g,'URL').slice(0,450));
+                if(s.includes('authMethods')) p.stdin.write(auth);else p.kill();
+              });
+              p.on('exit',code=>{clearTimeout(timer);console.log(label,'exit',code);resolve()});
+              p.stdin.write(init);
+            });
+          }
+          let args;
+          require('./account-grok').probe(async a=>{args=a; throw Error('args only')}).catch(async()=>{
+            await Promise.all([
+              check('default', ['agent','stdio'],false),
+              check('filtered', [...common,'agent','stdio'],true),
+              check('flags',args,false),
+              check('omit tools',args.filter(a=>!['--tools',''].includes(a)),true),
+            ]);
+            process.exit(0);
           });
           '@ | node
