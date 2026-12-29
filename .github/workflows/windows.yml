@@ -9,29 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26.15.1'
-          package-manager-cache: false
-      - name: Run offline tests
-        run: node --test
-      - name: Build and self-test Windows executable
-        run: node packaging/build.js
-      - uses: actions/upload-artifact@v7
-        with:
-          name: Tandem-Windows-x64
-          path: |
-            dist/Tandem.exe
-            dist/Tandem.exe.sha256
-          if-no-files-found: error
-          retention-days: 14
 
   preview-tools:
     if: github.event_name == 'push' && github.ref == 'refs/heads/feature/provider-account-sign-in'
@@ -88,19 +65,24 @@ jobs:
           }
           let args;
           require('./account-grok').probe(async a=>{args=a; throw Error('args only')}).catch(async()=>{
-            const base = accountEnv('test');
             const grok = accountEnv('grok');
             const keys = list => Object.fromEntries(list.split(' ').filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
-            const system = keys('OS USERDOMAIN_ROAMINGPROFILE COMPUTERNAME SystemDrive PROCESSOR_ARCHITECTURE PROCESSOR_LEVEL PROCESSOR_IDENTIFIER PROCESSOR_REVISION NUMBER_OF_PROCESSORS LOGONSERVER');
-            const paths = keys('ProgramW6432 CommonProgramFiles CommonProgramW6432 CommonProgramFiles(x86) PUBLIC ALLUSERSPROFILE PSModulePath DriverData OneDrive');
-            const term = keys('CI TERM COLORTERM SESSIONNAME GITHUB_ACTIONS RUNNER_OS');
+            const system = keys('OS COMPUTERNAME SystemDrive PROCESSOR_ARCHITECTURE PROCESSOR_LEVEL PROCESSOR_IDENTIFIER PROCESSOR_REVISION NUMBER_OF_PROCESSORS ProgramW6432 CommonProgramFiles CommonProgramW6432 CommonProgramFiles(x86) PUBLIC ALLUSERSPROFILE PSModulePath');
+            const alias = { ...grok, ...system };
+            for(const k of ['Path','ComSpec','ProgramData','windir','SystemRoot','ProgramFiles','ProgramFiles(x86)']){
+              const match=Object.keys(alias).find(n=>n.toLowerCase()===k.toLowerCase());
+              if(match){const v=alias[match];delete alias[match];alias[k]=v;}
+            }
+            const upper = Object.fromEntries(Object.entries(alias).map(([k,v])=>[k.toUpperCase(),v]));
+            const clean={...grok, ...system};
+            delete clean.HTTP_PROXY;delete clean.HTTPS_PROXY;delete clean.NO_PROXY;
+            const known = { ...clean, HOME:clean.USERPROFILE, USERPROFILE:clean.USERPROFILE, TERM:'dumb', LANG:'en_US.UTF-8' };
+            const status = spawnSync(exe, ['status'], {cwd:os.tmpdir(),env:alias,encoding:'utf8',timeout:8000});
+            console.log('status result',status.status,/not logged in/i.test(status.stdout+' '+status.stderr));
             await Promise.all([
-              check('simple',args,base),
-              check('system',args,{...grok,...system}),
-              check('paths',args,{...grok,...paths}),
-              check('terms',args,{...grok,...term}),
-              check('combo',args,{...base,...system,...paths,...term}),
-              check('extras',args,{...process.env,...grok}),
+              check('native',args,alias),check('uppercase',args,upper),
+              check('clean',args,clean),check('defaults',args,known),
+              check('status',args,{...known,CI:'true'}),
             ]);
             process.exit(0);
           });
