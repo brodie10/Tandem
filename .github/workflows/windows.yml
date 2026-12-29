@@ -69,22 +69,17 @@ jobs:
           const os = require('node:os'), fs = require('node:fs'), path = require('node:path');
           const [exe] = findAccountTool('grok');
           const common = ['--no-auto-update'];
-          for (const cmd of [[],['login'],['agent','stdio'],['auth'],['status']]) {
-            const help = spawnSync(exe, [...cmd,'--help'], { encoding:'utf8', timeout:8000 });
-            console.log(cmd.join(' '),help.status,(help.stdout || help.stderr).split(/\r?\n/).filter(l=>/login|auth|status|headless|daemon|cache|connect|api.key|offline|config|stdio|--help/.test(l)).join('\n').slice(0,950));
-          }
           const init = JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{}}}) + '\n';
           const auth = JSON.stringify({jsonrpc:'2.0',id:2,method:'authenticate',params:{methodId:'cached_token',_meta:{headless:true}}}) + '\n';
-          function check(label, args, narrow) {
+          function check(label, args, env) {
             return new Promise(resolve => {
               const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-probe-'));
-              const env = narrow ? accountEnv('grok') : { ...process.env };
+
               const p = spawn(exe, args,{ cwd, windowsHide:true, env });
               const timer = setTimeout(()=>{ console.log(label,'timeout');p.kill(); },18000);
               p.stdin.on('error',()=>{});
-              p.stderr.on('data',c=>console.log(label,'error',c.toString().replace(/https?:\/\/\S+/g,'URL').slice(0,190)));
               p.stdout.on('data',c=>{
-                const s=c.toString();console.log(label, 'response',s.replace(/https?:\/\/\S+/g,'URL').slice(0,450));
+                const s=c.toString();console.log(label, 'response', s.includes('Authentication required')?'signed out':s.slice(0,30));
                 if(s.includes('authMethods')) p.stdin.write(auth);else p.kill();
               });
               p.on('exit',code=>{clearTimeout(timer);console.log(label,'exit',code);resolve()});
@@ -93,11 +88,19 @@ jobs:
           }
           let args;
           require('./account-grok').probe(async a=>{args=a; throw Error('args only')}).catch(async()=>{
+            const base = accountEnv('test');
+            const grok = accountEnv('grok');
+            const keys = list => Object.fromEntries(list.split(' ').filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+            const system = keys('OS USERDOMAIN_ROAMINGPROFILE COMPUTERNAME SystemDrive PROCESSOR_ARCHITECTURE PROCESSOR_LEVEL PROCESSOR_IDENTIFIER PROCESSOR_REVISION NUMBER_OF_PROCESSORS LOGONSERVER');
+            const paths = keys('ProgramW6432 CommonProgramFiles CommonProgramW6432 CommonProgramFiles(x86) PUBLIC ALLUSERSPROFILE PSModulePath DriverData OneDrive');
+            const term = keys('CI TERM COLORTERM SESSIONNAME GITHUB_ACTIONS RUNNER_OS');
             await Promise.all([
-              check('default', ['agent','stdio'],false),
-              check('filtered', [...common,'agent','stdio'],true),
-              check('flags',args,false),
-              check('omit tools',args.filter(a=>!['--tools',''].includes(a)),true),
+              check('simple',args,base),
+              check('system',args,{...grok,...system}),
+              check('paths',args,{...grok,...paths}),
+              check('terms',args,{...grok,...term}),
+              check('combo',args,{...base,...system,...paths,...term}),
+              check('extras',args,{...process.env,...grok}),
             ]);
             process.exit(0);
           });
