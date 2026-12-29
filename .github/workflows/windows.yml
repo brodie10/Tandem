@@ -51,33 +51,63 @@ jobs:
       - name: Verify the Harness account probe without signing in
         run: |
           @'
-          const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-          const { spawnSync } = require('node:child_process');
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const { openAccount } = require('./accounts');
           const cli = path.join(process.env.RUNNER_TEMP, 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js');
-          const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-harness-test-'));
-          const run = async (args, receive) => {
-            const result = spawnSync(process.execPath, [cli, ...args], {
-              cwd: dir, env: require('./accounts').accountEnv('deepseek'), timeout: 30000,
-              input: '{"type":"probe"}\n', encoding: 'utf8',
-            });
-            if (result.error) throw result.error;
-            console.log('Harness exit', result.status);
-            console.log(result.stdout.slice(0, 400));
-            if (result.status !== 0) console.log(result.stderr.slice(0, 2500));
-            if (!/^tandem-model-ready-v1\r?\n{"type":"signed-out"}\s*$/.test(result.stdout) || result.status !== 0)
-              throw Error('Harness did not report a signed-out account');
-            for (const line of result.stdout.trim().split(/\r?\n/)) receive(line, () => {}, () => {});
-            return { code: result.status };
+          assert.rejects(openAccount('deepseek', AbortSignal.timeout(45000), {
+            find: () => [process.execPath, cli],
+          }), { reason: 'login' }).then(() => console.log('Harness reports no signed-in user.'));
+          '@ | node
+
+  preview-tools:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/provider-account-sign-in'
+    runs-on: windows-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [gemini, grok]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Check official CLI on a clean runner
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = if ($env:TOOL -eq 'gemini') { 'https://antigravity.google/cli/install.ps1' } else { 'https://x.ai/cli/unified/install.ps1' }
+          $installer = Join-Path $env:RUNNER_TEMP 'provider-install.ps1'
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          pwsh -NoProfile -NonInteractive -File $installer
+          if ($LASTEXITCODE) { throw 'Official CLI installation failed' }
+      - name: Probe the installed tool without signing in
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          @'
+          const { runProcess, findAccountTool, accountEnv } = require('./accounts');
+          const { spawnSync } = require('node:child_process');
+          const id = process.env.TOOL;
+          const adapter = require('./account-' + id);
+          const exe = findAccountTool(adapter.binary);
+          if (!exe) throw Error('Official tool not found');
+          const dir = require('node:os').tmpdir();
+          const run = async (args, input) => {
+            if (args.includes('login') && !args.includes('--status')) throw Error('Unexpected login');
+            const opts = { cwd: dir, env: accountEnv(id), encoding: 'utf8', timeout: 20000 };
+            const help = spawnSync(exe[0], [...args, '--help'], opts);
+            console.log('Help exit', help.status, help.stdout.slice(0, 280), help.stderr.slice(0, 350));
+            return runProcess({ id, exe, args, input, cwd: dir, timeout: 20000, signal: AbortSignal.timeout(25000) });
           };
           run.cwd = dir;
-          const { probe } = require('./account-deepseek');
-          probe(run).then(() => { throw Error('Unexpected active account'); }, e => {
-            // The smoke test supplies stdin to the real CLI directly. Exercise
-            // normal account detection through the asynchronous runner as well.
-            if (e.reason !== 'login') throw e;
-            const { openAccount } = require('./accounts');
-            return require('node:assert/strict').rejects(
-              openAccount('deepseek', AbortSignal.timeout(45000), { find: () => [process.execPath, cli] }),
-              { reason: 'login' });
-          }).finally(() => fs.rmSync(dir, { recursive: true, force: true }));
+          adapter.probe(run).then(result => {
+            if (result !== false) throw Error('Expected signed-out status');
+            console.log('Confirmed signed out');
+          });
           '@ | node

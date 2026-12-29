@@ -18,7 +18,7 @@ function onboardingPage() {
     { id: 'deepseek', name: 'DeepSeek', url: 'https://platform.deepseek.com/api_keys',
       tool: 'DeepSeek Harness CLI', install: 'https://github.com/deepseek-ai/deepseek-harness#readme',
       action: 'Connect signed-in account', command: 'dsh web',
-      info: 'Install the Harness CLI with npm install -g @deepseek-ai/dsh. Run dsh web and sign in there first. Requests use your prepaid DeepSeek Open Platform balance.' },
+      info: 'With Node.js and npm installed, run npm install -g @deepseek-ai/dsh@0.4.0-rc.1 in PowerShell. Run dsh web and sign in there first. Requests use your prepaid DeepSeek Open Platform balance.' },
   ].filter(p => engines[p.id]);
   const returning = Object.keys(feeds).some(k => k.startsWith('p:'));
   const main = document.querySelector('main');
@@ -269,7 +269,7 @@ function onboardingPage() {
       signIn.hidden = ready || !keyMode;
       account.hidden = ready || keyMode;
       accountInfo.textContent = !signing ? current.info : current.id === 'deepseek'
-        ? 'Checking your Harness sign-in…' : 'Checking your account. Finish signing in if your browser opens.';
+        ? 'Checking your Harness sign-in…' : 'Finish signing in if your browser opens. If it doesn’t, cancel and run “' + current.command + '” in PowerShell.';
       toggle.hidden = ready || busy;
       toggle.textContent = keyMode ? 'Use an account instead' : 'Use an API key instead';
       login.textContent = current.action;

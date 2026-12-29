@@ -27,8 +27,12 @@ function accountError(reason) {
 }
 function findAccountTool(binary) {
   if (!['agy', 'grok', 'dsh'].includes(binary)) return null;
-  const dirs = [path.join(process.env.LOCALAPPDATA || '', 'agy', 'bin'),
-    path.join(os.homedir(), '.local', 'bin'), path.join(process.env.APPDATA || '', 'npm'),
+  const defaults = {
+    agy: path.join(process.env.LOCALAPPDATA || '', 'agy', 'bin'),
+    grok: path.join(os.homedir(), '.grok', 'bin'),
+    dsh: path.join(process.env.APPDATA || '', 'npm'),
+  };
+  const dirs = [defaults[binary], path.join(os.homedir(), '.local', 'bin'),
     ...(process.env.PATH || '').split(path.delimiter)];
   for (const dir of new Set(dirs.filter(d => path.isAbsolute(d)))) {
     const exe = path.join(dir, binary + '.exe');

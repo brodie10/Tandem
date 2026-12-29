@@ -4,11 +4,13 @@
 
 [Download Tandem.exe for Windows x64](https://github.com/brodie10/Tandem/releases/latest/download/Tandem.exe) · [Release notes and checksums](https://github.com/brodie10/Tandem/releases) · [Report an issue](https://github.com/brodie10/Tandem/issues)
 
+> **Account sign-in preview** · The stable v0.4.0 download still uses API keys for Gemini, Grok and DeepSeek. To try sign-in, open the latest successful [Windows build](https://github.com/brodie10/Tandem/actions/workflows/windows.yml?query=branch%3Afeature%2Fprovider-account-sign-in), download the **Tandem-Windows-x64** artifact while signed in to GitHub and extract the zip. Keep the preview separate from the stable executable. Both use your existing Tandem project directory.
+
 ## Get started
 
 1. Download **Tandem.exe** from Releases and double-click it. The executable includes Node.js. You need a Windows x64 PC with Microsoft Edge and .NET Framework 4.8.
 2. Try the **Interactive demo** to follow a sample bug fix from the initial request through peer review. Click a node to inspect the work. The replay uses simulated responses, needs no account and leaves your projects alone.
-3. In **Setup**, connect at least one provider. Sign in to a command-line tool and select **Check again**, or select **Connect with an API key**, choose a provider, paste its key and click **Connect**.
+3. In **Setup**, select a provider. Install its official command-line tool once and sign in as described below. For Claude Code or Codex, select **Check again** after signing in. For the other providers, you can also select **Use an API key instead**.
 4. Pick **Teams → Use team** and choose a project. A folder is optional. For code changes, select a folder and limit access to the subfolders needed for your task.
 5. Write a request or try **Use example prompt** in an empty project. Send it, then click a specialist or reviewer on the **Agent dashboard**. Review file changes and choose **Apply** or **Discard**. **Undo last Apply** restores a batch if the files have not changed since.
 
@@ -18,13 +20,21 @@
 | --- | --- | --- |
 | Anthropic Claude | [Claude Code](https://code.claude.com/docs/en/setup) sign-in | Text and images on compatible models |
 | OpenAI Codex | [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) sign-in | Text and images on compatible models |
-| Google Gemini | [Google AI Studio API key](https://aistudio.google.com/apikey) | Text and project file excerpts |
-| Grok | [Grok API key](https://console.x.ai/team/default/api-keys) | Text and project file excerpts |
-| DeepSeek | [DeepSeek API key](https://platform.deepseek.com/api_keys) | Text and project file excerpts |
+| Google Gemini | [Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli) or [Google AI Studio API key](https://aistudio.google.com/apikey) | Text and project file excerpts |
+| Grok | [Grok Build CLI](https://docs.grok.com/build/overview) or [Grok API key](https://console.x.ai/team/default/api-keys) | Text and project file excerpts |
+| DeepSeek | [DeepSeek Harness CLI](https://github.com/deepseek-ai/deepseek-harness#readme) or [DeepSeek API key](https://platform.deepseek.com/api_keys) | Text and project file excerpts |
 
-Tandem checks the provider's model list when you connect and offers supported models available to your key. No CLI installation is required for the three API connections. Those providers can propose changes to a project copy using text edits. Picture reference search still requires Codex.
+### Use an existing account
 
-**Keys and costs.** Enter API keys only in Setup. Tandem keeps them in memory until you disconnect or close the app. Reconnect after restarting. Disconnecting stops active requests for that provider and starts a fresh side chat next time. Existing saved projects remain on disk. The billing checkbox confirms that API usage may incur charges. A single task may use several calls. Check actual usage with the provider.
+- **Gemini** — Install Antigravity CLI. Choose **Sign in with Google** and finish in your browser. If the browser doesn’t open, run `agy login` in PowerShell and connect again. Tandem lists the available Gemini models reported by `agy models`.
+- **Grok** — Install Grok Build CLI. Choose **Sign in with Grok**. If needed, run `grok login` in PowerShell and reconnect. Your plan needs Grok Build access to Grok 4.7. Check any custom model credentials or endpoints in your Grok configuration, which can change the account used for billing.
+- **DeepSeek** — Install Node.js and npm separately for Harness. Run `npm install -g @deepseek-ai/dsh@0.4.0-rc.1`, then `dsh web`. Sign in to DeepSeek in Harness before choosing **Connect signed-in account** in Tandem. The [Harness terms](https://www.deepseek.com/en/harness/terms-of-use/) require a prepaid Open Platform balance. Tandem loads a temporary text-only plugin for each request. It leaves your Harness profile in place.
+
+Each tool manages its own sign-in. Use only trusted installations and check their settings, plugins and data retention before sharing project text. Tandem starts the tool in a temporary folder and passes text via standard input. The tools can use account settings and keep their own history. The connection check verifies sign-in without sending a paid test prompt. It does not guarantee quota or model access. If you change accounts in a tool, disconnect and reconnect in Tandem before continuing.
+
+**Keys and costs.** You can still connect an API key without installing any tool. Tandem checks the key’s model access and holds the key in memory until you disconnect or close the app. It never retries an account failure using the direct API. Reconnect in Setup after restarting. Disconnect stops active requests and starts a fresh side chat next time. It leaves saved projects and external tool sign-ins intact. A single task may use several calls. Account limits and charges may apply.
+
+Gemini, Grok and DeepSeek can propose changes to a project copy using text edits. Picture reference search still requires Codex.
 
 **Choose where work goes.** Agents set to Automatic, project planning, teams and reviews may use any connected provider. Choosing a planner sets who plans the task. Individual assignments may go to another provider. To keep a task with one provider, use a custom agent pinned to it or connect just that provider. A separate peer review can share the results with another connected provider.
 
@@ -78,7 +88,7 @@ Tandem stores chats, working copies, backups and settings under `%LOCALAPPDATA%\
 
 Tandem uses your existing CLI sign-ins or the API keys you connect. Depending on the task, participating providers may receive prompts, earlier conversation excerpts, file contents, proposed changes and supported attachments. Web reference searches also contact external sites. Limit the folder selection to files you intend to share. Automatic exclusions cannot catch every secret.
 
-Tandem is independent of the providers listed above. Neither CLI is bundled. The Windows release is unsigned. Get it from this repository and compare the SHA-256 checksum with the release asset.
+Tandem is independent of the providers listed above. Provider tools are installed separately. The Windows release is unsigned. Get it from this repository and compare the SHA-256 checksum with the release asset.
 
 ## Run from source
 
@@ -111,7 +121,7 @@ Start-Process .\Tandem.exe -ArgumentList '--self-test' -Wait -PassThru | Select-
 
 A successful self-test returns exit code 0. It checks the bundled interface, local request permissions, disconnected providers, agents, teams, review routes, update preferences and a temporary project.
 
-For a new release, match `version.txt` and the assembly version in `packaging/Launcher.cs`. Build from the tagged source, use a stable tag such as `v0.4.0` and attach `Tandem.exe` and `Tandem.exe.sha256` to the GitHub release. The updater expects the exact executable name and GitHub's release asset digest.
+For a new release, match `version.txt` and the assembly version in `packaging/Launcher.cs`. Build from the tagged source, use a stable tag such as `v0.5.0` and attach `Tandem.exe` and `Tandem.exe.sha256` to the GitHub release. The updater expects the exact executable name and GitHub's release asset digest.
 
 ## Contributing
 
