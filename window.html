@@ -389,14 +389,7 @@
   .pair .view { height: 150px; }
   .pair .meta { margin-top: 4px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
-  .setup { display: grid; gap: 12px; margin: 18px 0; }
-  .setup > div { padding: 14px 16px; border-radius: var(--R); background: var(--mute); }
-  .setup .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-  .setup h2 { flex: 1; font: 600 15px/1.5 var(--font); }
-  .setup p { margin: 8px 0 0; }
-  .setup .cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .setup .cmd code { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r); background: var(--bg); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; user-select: all; }
-  .setup a { color: var(--link); }
+
   .grid .thumb { width: 100%; }
   .grid .view { height: 112px; }
   .form .find { margin: 4px 0 12px; display: flex; align-items: center; gap: 12px; }
@@ -547,7 +540,7 @@
 <body>
 <aside>
   <div class="brand"><i></i><span>__NAME__</span><button type="button" class="quiet icon" title="Hide sidebar" aria-label="Hide sidebar"></button></div>
-  <nav aria-label="Projects and threads"></nav>
+  <nav aria-label="Workspace"></nav>
   <button class="quiet update-notice" type="button" hidden></button>
   <div class="foot-side"><button type="button" class="quiet grow settings" aria-haspopup="dialog" aria-expanded="false">Settings</button><button type="button" class="quiet use" title="Show limits" aria-haspopup="dialog" aria-expanded="false"></button></div>
 </aside>
@@ -561,7 +554,7 @@ const token = new URLSearchParams(location.search).get('t');
 const names = { claude: 'Claude', codex: 'Codex' };
 const states = { queued: 'Waiting', running: 'Working', done: 'Done', failed: 'Failed', stopped: 'Stopped', paused: 'Needs your OK', review: 'Ready to review' };
 let engines = {}, feeds = {}, view = null, live = [];
-let agentProfiles = [], updateState = {};
+let agentProfiles = [], teamPresets = [], updateState = {};
 
 // el('div.cls', { attrs and handlers }, children...). Strings always become text, never HTML.
 function el(spec, props = {}, ...kids) {
@@ -573,6 +566,12 @@ function el(spec, props = {}, ...kids) {
   return n;
 }
 const ICONS = {
+  teams: 'M6 2h4v4H6zM1.5 10h4v4h-4zM10.5 10h4v4h-4zM8 6v2m-4.5 2V8h9v2',
+  peer: 'M2 2.5h12v8H8l-3.5 3v-3H2zM5 6.3l1.7 1.6L10.6 4.6',
+  studio: 'M2.5 10.6l-.6 3.5 3.6-.6 8-8-3-3zM9 4l3 3',
+  build: 'M5.5 4L1.5 8l4 4m5-8l4 4-4 4M9.5 2L6.6 14',
+  triage: 'M2 8h3l2.1-5L10 13l1.7-5H14',
+  research: 'M2 3h3.4A2.6 2.6 0 0 1 8 5.6 2.6 2.6 0 0 1 10.6 3H14v9h-3.4A3 3 0 0 0 8 13.5 3 3 0 0 0 5.4 12H2zM8 5.6v7.9',
   agents: 'M2 13v-1a4 3 0 0 1 8 0v1M8.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M11 3a2.25 2.25 0 0 1 0 4.5M11.8 9a3.4 3 0 0 1 2.2 3v1',
   dashboard: 'M2 2h5v7H2zM2 11h5v3H2zM9 2h5v3H9zM9 7h5v7H9z',
   update: 'M8 2v8M4.5 6.5L8 10l3.5-3.5M2 10v3.5h12V10',
@@ -1105,10 +1104,13 @@ function log(key, label, empty, open, where, home, tail = []) {
     list.replaceChildren();
     const all = feeds[key].messages;
     if (fresh !== null && !all.slice(fresh).some(m => m.role !== 'user')) fresh = null;
-    if (!all.length) { const [head, text] = empty(); list.append(el('p.empty', {}, el('b', {}, head), text)); }
+    if (!all.length) {
+      const content = empty();
+      list.append(Array.isArray(content) ? el('p.empty', {}, el('b', {}, content[0]), content[1]) : content);
+    }
     all.forEach(add);
     steps();
-    node.scrollTop = top ?? (all.length === 1 && !home?.tid ? 0 : node.scrollHeight);
+    node.scrollTop = top ?? (all.length <= 1 && !home?.tid ? 0 : node.scrollHeight);
     if (node.isConnected) markSeen(key);
   };
   // What a thread's pictures are depends on its changes, so look again when those change.
@@ -1243,7 +1245,9 @@ function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, se
     if (sending || (sendB.disabled && !force)) return;
     const text = box.value, going = d.photos;
     sending = sendB.disabled = true;
+    target?.lock(true);
     const r = await send({ text, photos: going.map(x => x.data), keyOk: keyBox.checked, force });
+    target?.lock(false);
     sending = false;
     problem = r.error && r.reason !== 'limits' ? r.error : '';
     confirm = r.reason === 'limits' ? r.error : null;
@@ -1252,7 +1256,7 @@ function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, se
     draw();
   }
   function draw() {
-    const selected = target?.agent();
+    const selected = target?.agent() || target?.team();
     const providers = selected?.app ? [selected.app] : apps;
     const why = can() || (d.photos.length && !sees() ? 'This model cannot look at photos. Pick another one, or remove the photos.' : ''), warn = providers.map(a => engines[a]).filter(e => e.status === 'ready' && e.keyWarning).map(e => e.keyWarning).join('\n');
     if (box.value !== d.text) box.value = d.text;
@@ -1280,7 +1284,7 @@ function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, se
   const node = el('div.compose', {}, notice, keyWarn, ask, target?.node, el('div.box', {}, strip, el('div.row', {}, file, attach, box, stopB, sendB)), el('div.below', {}, status, pick.node, ring));
   if (target) target.onchange = () => {
     problem = ''; confirm = null; keyBox.checked = false;
-    const chosen = target.agent();
+    const chosen = target.agent() || target.team();
     pick.node.hidden = !!chosen;
     box.placeholder = chosen ? 'Give ' + chosen.name + ' a task' : placeholder;
     sendB.ariaLabel = 'Send to ' + (chosen?.name || who);
@@ -1441,20 +1445,22 @@ function projectView(id) {
   const open = (tid, from, review = false) => { if (tid && !feeds[`t:${tid}`]) return; opener = from; goTo({ tid, review }); panel.focus(); };
   const hide = () => { view.open = false; drawPanel(); (opener?.isConnected ? opener : panelB).focus(); };
 
-  const l = log(key, 'Project chat', () => ['What do you want done?', 'Describe it below, all in one message if you like. It is split into threads, and each one gets a fitting app, model and effort.'], open, p.folder && { id }, { id }, [work.node]);
+  const l = log(key, 'Project chat', () => projectWelcome(p, target, c.box), open, p.folder && { id }, { id }, [work.node]);
   const pick = picker(['claude', 'codex'], { label: 'Who plans the work', auto: true, onchange: () => { api('project.coordinator', { id, ...pick.value() }); c.draw(); } });
-  const target = projectAgentTarget(id);
+  const target = projectAgentTarget(id, () => { if (!p.messages.length) l.draw(); });
   let pendingOpen = '';
-  const c = composer({ key, who: 'this project', apps: ['claude', 'codex'], pick, busy, stop, target, sees: () => modelSees(target.agent() || pick.value()), placeholder: 'What should we work on?',
+  const c = composer({ key, who: 'this project', apps: ['claude', 'codex'], pick, busy, stop, target, sees: () => !!target.team() || modelSees(target.agent() || pick.value()), placeholder: 'What should we work on?',
     can: () => {
-      if (target.missing()) return 'Choose another agent or the project planner.';
+      if (target.missing()) return 'Choose another team, agent or the project planner.';
       if (target.agent()?.app) return engineWait(target.agent().app);
       const w = ['claude', 'codex'].map(engineWait);
       return w.includes('Starting…') ? 'Starting…' : w.includes('') ? '' : w.join('\n');
     },
     send: async b => {
       const agentId = target.agent()?.id;
-      const r = await api('project.send', { id, ...b, agentId });
+      const teamId = target.team()?.id;
+      const r = await api('project.send', { id, ...b, agentId, teamId });
+      if (teamId && r.data && chat.isConnected) show({ name: 'dashboard', id, tid: r.data });
       if (agentId && r.data && chat.isConnected) {
         if (feeds['t:' + r.data]) open(r.data, c.box);
         else pendingOpen = r.data;
@@ -1463,7 +1469,8 @@ function projectView(id) {
     } });
   const panelB = el('button.quiet.icon', { title: 'Threads and context', 'aria-label': 'Threads and context', onclick: () => (view.open ? hide() : (opener = null, view.open = true, drawPanel(), panel.focus())) }, icon('panel'));
   const chat = el('section.chat', { 'aria-label': 'Project chat' }, el('header.bar-top', {}, menuB(), el('div.name', {}, projectIcon(id), el('h1', { title: p.name }, p.name)), more('Project menu', () => projectMenu(p)),
-    el('button.quiet.icon.push', { title: 'Context and settings', 'aria-label': 'Context and settings', onclick: e => { opener = e.currentTarget; goTo({ tab: 'context' }); panel.focus(); } }, icon('gear')), panelB), l.node, c.node);
+    el('button.quiet.icon.push', { title: 'View project activity', 'aria-label': 'View project activity', onclick: () => show({ name: 'dashboard', id }) }, icon('dashboard')),
+    el('button.quiet.icon', { title: 'Context and settings', 'aria-label': 'Context and settings', onclick: e => { opener = e.currentTarget; goTo({ tab: 'context' }); panel.focus(); } }, icon('gear')), panelB), l.node, c.node);
 
   // The panel on the right: threads or context, with a line to drag for its width.
   const tab = (name, label) => el('button', { onclick: () => goTo({ tab: name }) }, label), tabs = [tab('threads', 'Threads'), tab('context', 'Context')];
@@ -1498,13 +1505,17 @@ function projectView(id) {
   escStops(chat, busy, stop);
   l.draw(); pick.draw(p.coordinator || { app: '', model: '' }); target.draw(); c.draw(); drawPanel();
   live.push(e => {
-    if (e.type === 'agents') return target.draw();
+    if (e.type === 'agents') { target.draw(); if (!p.messages.length) l.draw(); return; }
     if (e.type === 'feed' && pendingOpen && e.key === 't:' + pendingOpen) { open(pendingOpen, c.box); pendingOpen = ''; }
     if (e.type === 'redraw') l.draw();
     if (e.key === key || e.type === 'focus') { l.on(e); if (e.key) c.draw(); }
     if (e.key === key || e.type === 'second') work.draw();
     if (e.type === 'tick') c.draw();
-    if (e.key?.startsWith('engine:')) { if (e.fields.models) pick.draw(p.coordinator || undefined); c.draw(); }
+    if (e.key?.startsWith('engine:')) {
+      if (e.fields?.models) pick.draw(p.coordinator || undefined);
+      if (e.fields?.status && !p.messages.length) l.draw();
+      c.draw();
+    }
     part.on?.(e);
   });
 }
@@ -1616,6 +1627,8 @@ function threadPanel(id, tid, root, back) {
     redraw(top, el('div.crumb', {}, k, el('h2', { title: t.title }, view.review ? `Changes in ${t.title}` : t.title), keyed('more', m), (t.state !== 'done' || undone(t)) && !view.review && sign(t)));
     about.replaceChildren(...(t.agent ? [t.agent.name, t.agent.readOnly ? ' · Read only · ' : ' · '] : []), ...using(t.app, t.model, t.effort), t.reason ? ` · ${t.reason}` : '');
     about.title = t.reason || '';
+    const links = peerActions(id, t);
+    if (links) top.append(links);
   }
   // The conversation, or in its place the review of what this thread changed.
   function review(on) {
@@ -1696,6 +1709,7 @@ function threadPanel(id, tid, root, back) {
     if (e.type === 'redraw') l.draw();
     if (e.key === key || e.type === 'focus') l.on(e);
     if (e.key === key || e.type === 'second') work.draw();
+    if (t.reviewId && e.key === 't:' + t.reviewId && (e.type === 'patch' || e.type === 'feed')) drawTop();
     if (e.key === key) {
       if (e.type === 'patch') {
         if (e.fields.app || e.fields.model) pick.draw(t);
@@ -1721,38 +1735,7 @@ function projectsPage() {
   page('Projects', el('div.links', {}, el('button', { onclick: () => show({ name: 'new' }) }, icon('plus'), 'New project')),
     ...(list.length ? list.map(p => { const need = threadsOf(p).filter(waiting).length; return el('div.prow', {}, el('button', { onclick: () => show({ name: 'project', id: p.id }) }, projectIcon(p.id), el('span', {}, el('span', {}, p.name), el('div.meta', {}, [plural(p.threadIds.length, 'thread'), need > 0 && `${need} ${need === 1 ? 'needs' : 'need'} you`, p.folder || 'No folder'].filter(Boolean).join(' · ')))), more(`Menu for ${p.name}`, () => projectMenu(p))); }) : [el('p', {}, 'No projects yet. A project keeps its chat, threads and folder together.')]));
 }
-// What this PC still needs. It only shows official links and commands: you run them, and each program signs you in itself.
 let nodeVersion = '', portable = false;
-const TOOLS = [
-  ['claude', 'Claude Code', 'https://code.claude.com/docs/en/setup', 'claude auth login', 'Use your Claude account. API keys may be billed separately.'],
-  ['codex', 'Codex', 'https://learn.chatgpt.com/docs/codex/cli', 'codex login', 'Use your ChatGPT account.'],
-];
-function setupPage() {
-  const list = el('div.setup'), msg = el('span.status', { role: 'status' }), foot = el('div.foot');
-  const command = text => { const code = el('code', {}, text), b = el('button', { onclick: async () => { let ok = true; try { await navigator.clipboard.writeText(text); } catch { getSelection().selectAllChildren(code); ok = document.execCommand('copy'); } b.textContent = ok ? 'Copied' : 'Select it and press Ctrl+C'; setTimeout(() => { b.textContent = 'Copy'; }, 1800); } }, 'Copy'); return el('div.cmd', {}, code, b); };
-  const state = (kind, text) => el(`span.state.${kind}`, {}, kind === 'done' && icon('done'), text);
-  const draw = () => {
-    const up = TOOLS.filter(([k]) => engines[k].status === 'ready'), busy = TOOLS.some(([k]) => engines[k].status === 'starting');
-    const runtime = portable ? [] : [el('div', {}, el('div.line', {}, el('h2', {}, 'Node.js'), state('done', `Ready, version ${nodeVersion}`)))];
-    list.replaceChildren(...runtime, ...TOOLS.map(([k, name, link, login, how]) => {
-      const e = engines[k], steps = { install: [
-        el('p', {}, webLink(link, [`Install ${name} for Windows`]), ' using the official Windows instructions.'),
-        el('p', {}, 'Then open a new Command Prompt and run this to sign in.'),
-        command(login)],
-        login: [el('p', {}, `Open the Start menu, type cmd, open Command Prompt, paste this and press Enter. ${name} then opens its own sign-in.`), command(login), el('p', {}, how, ' ', webLink(link, ['Official page']))] }[e.need];
-      return el('div', {}, el('div.line', {}, el('h2', {}, name), e.status === 'ready' ? state('done', 'Ready') : e.status === 'starting' ? state('queued', 'Checking…') : state('review', { install: 'Not installed', login: 'Not signed in' }[e.need] || 'Not working')),
-        ...(e.status !== 'unavailable' ? [e.keyWarning && el('p', {}, e.keyWarning)].filter(Boolean) : steps || [el('p', {}, e.notice), el('p', {}, webLink(link, ['Official page']))]));
-    }));
-    msg.textContent = busy ? '' : up.length === 2 ? 'Everything is ready.' : up.length === 1 ? `You can start with ${up[0][1]} alone. It gets all the work.${up[0][0] === 'claude' ? ' Searching the web for reference pictures needs Codex.' : ' Very large changes work better with Claude Code.'}` : 'You need at least one of the two.';
-    const again = el('button', { disabled: busy, onclick: async () => { again.disabled = true; const r = await api('setup.check'); if (r.error) msg.textContent = r.error; } }, 'Check again');
-    foot.replaceChildren(msg, up.length < 2 ? again : '', ...(up.length ? [el('button.primary', { onclick: () => show({ name: 'new' }) }, Object.keys(feeds).some(k => k.startsWith('p:')) ? 'New project' : 'Make your first project')] : []));
-  };
-  page('Setup', el('p', {}, 'Choose Claude Code, Codex, or both. After signing in, select Check again.'),
-    list, foot, ...(portable ? [el('p', {}, `Tandem includes Node.js ${nodeVersion}. No separate Node.js installation is needed for Tandem.`)] : []));
-  draw();
-  document.querySelector('.page > div').append(el('button.quiet.update-link', { onclick: () => show({ name: 'updates' }) }, icon('update'), 'Software updates · v' + updateState.current));
-  live.push(e => { if (e.key?.startsWith('engine:')) draw(); });
-}
 function newProject() {
   const name = el('input', { type: 'text', maxLength: 60, id: 'pname', autocomplete: 'off' }), folder = el('input', { type: 'text', id: 'pfolder', autocomplete: 'off', placeholder: 'C:\\Users\\you\\my-project' }), err = el('span.status.bad', { role: 'alert' });
   const only = el('input', { type: 'text', id: 'ponly', autocomplete: 'off', placeholder: 'Assets/Scripts, Docs' });
@@ -1760,10 +1743,12 @@ function newProject() {
     go.disabled = true; err.textContent = '';
     const r = await api('project.create', { name: name.value, folder: folder.value, only: only.value.split(',') });
     go.disabled = false;
-    if (r.error) err.textContent = r.error; else show({ name: 'project', id: r.data, agentId: view.agentId });
+    if (!go.isConnected) return;
+    if (r.error) err.textContent = r.error; else show({ name: 'project', id: r.data, agentId: view.agentId, teamId: view.teamId });
   } }, 'Create project');
   const browse = el('button', { onclick: async () => { browse.disabled = true; const r = await api('folder.pick'); browse.disabled = false; if (r.data) folder.value = r.data; err.textContent = r.error || ''; } }, 'Browse…');
-  page('New project', el('label', { htmlFor: 'pname' }, 'Name'), name, el('label', { htmlFor: 'pfolder' }, 'Folder on this PC (optional)'), el('div.line', {}, folder, browse),
+  const team = teamPresets.find(t => t.id === view.teamId);
+  page('New project', team && el('p.new-team', {}, icon('teams'), team.name + ' will be selected for your first task.'), el('label', { htmlFor: 'pname' }, 'Name'), name, el('label', { htmlFor: 'pfolder' }, 'Folder on this PC (optional)'), el('div.line', {}, folder, browse),
     el('p', {}, 'Threads work on copies of this folder. Nothing in the real folder changes until you click Apply. Likely secret files, such as .env, and folders such as node_modules are left out of the copies.'),
     el('label', { htmlFor: 'ponly' }, 'Only copy these subfolders (optional)'), only, el('p', {}, 'Useful when the folder is large. Separate them with commas.'), el('div.foot', {}, err, go));
   document.querySelector('.page').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.type === 'text') go.click(); });
@@ -1813,11 +1798,14 @@ function drawNav() {
     return row(`t${t.id}`, t.title, () => show(v), { cls: '.thread', end: waiting(t) ? mark('', states[kindOf(t)]) : active(t) ? dots(states[t.state]) : unread(`t:${t.id}`) ? mark('.new', 'New messages') : null,
       menu: () => [el('p.meta', {}, `In ${p.name}`), el('p', {}, ...using(t.app, t.model, t.effort)), t.changes && pick1([icon('files'), toReview(t) ? 'Review changes' : 'Show changed files'], () => show({ ...v, review: true })), active(t) && pick1([icon('stopped'), 'Stop'], () => api('thread.stop', { id: p.id, tid: t.id })), pick1([icon('thread'), 'Open thread'], () => show(v))] });
   });
-  redraw(document.querySelector('nav'), row('new', 'New project', () => show({ name: 'new' }), { ic: 'plus', now: view.name === 'new' }), row('search', 'Search', search, { ic: 'find' }),
+  redraw(document.querySelector('nav'), row('new', 'New project', () => show({ name: 'new' }), { ic: 'plus', now: view.name === 'new', cls: '.create-project' }),
+    row('search', 'Search', search, { ic: 'find', end: el('kbd', {}, 'Ctrl K') }), el('div.nav-label', {}, 'Workspace'),
     row('dashboard', 'Agent dashboard', () => show({ name: 'dashboard' }), { ic: 'dashboard', now: view.name === 'dashboard', end: all.some(x => active(x.t)) ? dots('Working') : null }),
+    row('teams', 'Teams', () => show({ name: 'teams' }), { ic: 'teams', now: view.name === 'teams' }),
     row('agents', 'Custom agents', () => show({ name: 'agents' }), { ic: 'agents', now: view.name === 'agents' }),
     row('projects', 'Projects', () => show({ name: 'projects' }), { ic: 'project', now: view.name === 'projects' }),
     row('chats', 'Side-by-side chats', () => show({ name: 'chats' }), { ic: 'columns', now: view.name === 'chats' }), row('setup', 'Setup', () => show({ name: 'setup' }), { ic: 'done', now: view.name === 'setup' }), ...(pics ? [row('pics', 'Pictures', () => show({ name: 'project', id: pics.id, page: 'pictures' }), { ic: 'image' })] : []),
+    row('demo', 'Interactive demo', () => show({ name: 'demo' }), { ic: 'play', now: view.name === 'demo' }),
     ...(projects.length ? group('pinned', 'Your projects', projects) : []), ...(threads.length ? group('recent', 'Recent threads', threads) : []));
 }
 // Simple shows a short plain version of each reply first. Detailed shows the whole reply under it as well.
@@ -1838,7 +1826,9 @@ function fillTheme(n) {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme);
 function show(v) {
+  if (v.name === 'demo' && !v.back) v.back = view?.name === 'demo' ? view.back : view?.name || 'setup';
   view = v;
+  document.body.dataset.view = v.name;
   live = [];
   if (v.name === 'project' && feeds[`p:${v.id}`]) lastProject = v.id;
   document.body.classList.remove('drawer');
@@ -1849,7 +1839,9 @@ function show(v) {
   if (v.name === 'agents') return agentsPage();
   if (v.name === 'dashboard') return dashboardPage();
   if (v.name === 'updates') return updatesPage();
-  if (v.name === 'setup') return setupPage();
+  if (v.name === 'setup') return onboardingPage();
+  if (v.name === 'teams') return teamsPage();
+  if (v.name === 'demo') return demoPage();
   if (v.name === 'projects') return projectsPage();
   const main = document.querySelector('main'), node = el('div.duo'), tabs = el('div.panes', { role: 'group', 'aria-label': 'Show' });
   // In a narrow window only one of the two fits, and these switch between them.
@@ -1863,7 +1855,7 @@ function show(v) {
 /*__FEATURE_SCRIPTS__*/
 function receive(e) {
   if (e.type === 'state') {
-    agentProfiles = e.agents || []; updateState = e.updates || {}; drawUpdateNotice();
+    agentProfiles = e.agents || []; teamPresets = e.teams || []; updateState = e.updates || {}; drawUpdateNotice();
     engines = e.engines; feeds = e.feeds; nodeVersion = e.node; portable = e.portable; Object.assign(look, e.look);
     for (const k of Object.keys(feeds)) seenTo[k] ??= feeds[k].messages.length;
     applyLook(); drawLimits(); drawTheme();
@@ -1883,6 +1875,8 @@ function receive(e) {
   }
   if (e.type === 'feed') {
     feeds[e.key] = e.state; seenTo[e.key] ??= 0;
+    // A project creation response can arrive before its first stream event.
+    if (view.name === 'project' && e.key === 'p:' + view.id) return show(view);
     if (e.key.startsWith('p:')) drawNav();
     if (['dashboard', 'project', 'agents'].includes(view.name)) live.forEach(f => f(e));
     return;
@@ -1912,6 +1906,11 @@ document.querySelector('.brand button').addEventListener('click', () => sidebar(
 document.querySelector('aside').addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('drawer') && !document.querySelector('.pop')) sidebar(false); });
 for (const [b, act] of [['.settings', b => { pop(b, 'Settings', el('h3', {}, 'Replies'), repliesBox(), el('h3', {}, 'Colours'), fillTheme(el('div.theme', { role: 'group', 'aria-label': 'Colours' })), pick1([icon('update'), 'Software updates'], () => show({ name: 'updates' }))); }], ['.use', b => pop(b, 'Limits', limitsBox())]]) { const n = document.querySelector(b); n.addEventListener('click', () => act(n)); }
 document.querySelector('.settings').prepend(icon('gear'));
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+    e.preventDefault(); search();
+  }
+});
 document.querySelector('.update-notice').addEventListener('click', () => show({ name: 'updates' }));
 
 (async () => {

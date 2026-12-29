@@ -121,7 +121,8 @@ class Claude extends Engine {
   turn(o, h) {
     const args = [...Claude.BASE, ...(o.files ? Claude.FILE_TOOLS : Claude.NO_TOOLS), '--include-partial-messages', '--model', o.model];
     if (o.effort) args.push('--effort', o.effort);
-    if (o.schema) args.push('--json-schema', JSON.stringify(o.schema), '--no-session-persistence');
+    if (o.schema) args.push('--json-schema', JSON.stringify(o.schema));
+    if (o.schema || o.once) args.push('--no-session-persistence');
     if (o.session) args.push('--resume', o.session);
     const p = this.run(args, o.cwd);
     let streamed = false, produced = false, result = null, stopped = false, timer;

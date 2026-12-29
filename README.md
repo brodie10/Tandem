@@ -1,22 +1,37 @@
 # Tandem
 
-**Use Claude Code and Codex together in one Windows app.** Describe a change, let Tandem split it into independent tasks, and review the resulting files before applying them.
+**Give a task to a team of AI agents on Windows.** Watch two specialists work, read a separate review, and choose which changes to apply. Tandem works with Claude Code, Codex CLI, or both.
 
 [Download Tandem.exe for Windows x64](https://github.com/brodie10/Tandem/releases/latest/download/Tandem.exe) · [Release notes and checksums](https://github.com/brodie10/Tandem/releases) · [Report an issue](https://github.com/brodie10/Tandem/issues)
 
 ## Get started
 
 1. Download **Tandem.exe** from Releases and double-click it. The executable includes Node.js. You need a Windows x64 PC with Microsoft Edge and .NET Framework 4.8.
-2. In **Setup**, choose [Claude Code](https://code.claude.com/docs/en/setup), [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), or both. Use the official Windows installer instructions and sign in with your own account.
-3. Click **Check again**, then **New project**. Choose a folder or limit the project to specific subfolders.
-4. Describe the work. Review each thread's changes and choose **Apply** or **Discard**. Use **Undo last Apply** to restore a batch if the files have not changed since.
+2. Try the **Interactive demo** to follow a sample bug fix from the initial request through peer review. Click a node to inspect the work. The replay uses simulated responses, needs no account and leaves your projects alone.
+3. In **Setup**, choose [Claude Code](https://code.claude.com/docs/en/setup), [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), or both. Follow the installation and sign-in steps for your account, then click **Check again**.
+4. Pick **Teams → Use team** and choose a project. A folder is optional. For code changes, select a folder and limit access to the subfolders needed for your task.
+5. Write a request or try **Use example prompt** in an empty project. Send it, then click a specialist or reviewer on the **Agent dashboard**. Review file changes and choose **Apply** or **Discard**. **Undo last Apply** restores a batch if the files have not changed since.
 
-For example, ask Tandem to update the installation guide and add tests for a separate module. The coordinator can split one request into up to four threads. Two can work at once across all projects. Each thread has its own copy, so keep work on the same files together.
+## Pick a team
+
+| Team | Specialists | Independent review |
+| --- | --- | --- |
+| Build & review | A developer proposes an edit and a test designer plans checks. | A code reviewer checks the result against the request and test plan. |
+| Bug triage | An investigator and a reproduction specialist study the symptoms. | A triage lead recommends the next diagnostic step. |
+| Product research | A customer analyst and product strategist examine evidence you provide. | A research lead weighs trade-offs and points out missing evidence. |
+| Content studio | A writer and an audience editor try different approaches to your brief. | An editor combines their work into a final draft. |
+
+Each run uses three sessions and can use both connected providers. With one provider, the reviewer still works in a separate session. Two tasks can run at once across projects. Review starts after both specialists succeed. Only the Build & review developer can propose edits on a working copy.
+
+Choose **Request peer review** on an individual finished thread for a second opinion. A reviewer gets excerpts of the latest request and answer from each source and a limited set of verified text changes. Original attachments are excluded. Large, binary or unavailable changes may be omitted. If the source changes, an earlier review can become outdated. Reviewers cannot run tests, edit files or apply changes.
+
+For work that needs a different split, select **Project planner** above the message box. For example, ask it to update the installation guide and add tests for a separate module. The planner can divide one request into up to four threads. Keep changes to the same files together.
 
 ## What's inside
 
 - **Custom agents** let you reuse a role, instructions, provider, model, effort and file permissions across projects.
-- **Agent dashboard** shows running, queued, waiting and finished tasks across projects. Filter by status or project, search for an agent or model, and open a thread or its file review.
+- **Agent dashboard** maps specialists and their reviewer. Select a node to see progress, filter by status or project, search for an agent or model, and open a thread or its file review.
+- **Workspace** includes light and dark themes, a guided setup screen and quick search with **Ctrl+K**.
 - **Projects** keep a goal, instructions, conversations and review history together.
 - **Side-by-side chats** let you ask Claude and Codex questions directly.
 - **File review** shows additions, edits and deletions. Conflicts stop a batch from overwriting newer changes.
@@ -78,9 +93,9 @@ Get-FileHash .\Tandem.exe -Algorithm SHA256
 Start-Process .\Tandem.exe -ArgumentList '--self-test' -Wait -PassThru | Select-Object ExitCode
 ```
 
-A successful self-test returns exit code 0. It checks the bundled interface, local request permissions, custom agents, update preferences and a temporary project.
+A successful self-test returns exit code 0. It checks the bundled interface, local request permissions, agents, teams, review routes, update preferences and a temporary project.
 
-For a new release, match `version.txt` and the assembly version in `packaging/Launcher.cs`. Build from the tagged source, use a stable tag such as `v0.2.0` and attach `Tandem.exe` and `Tandem.exe.sha256` to the GitHub release. The updater expects the exact executable name and GitHub's release asset digest.
+For a new release, match `version.txt` and the assembly version in `packaging/Launcher.cs`. Build from the tagged source, use a stable tag such as `v0.3.0` and attach `Tandem.exe` and `Tandem.exe.sha256` to the GitHub release. The updater expects the exact executable name and GitHub's release asset digest.
 
 ## Contributing
 

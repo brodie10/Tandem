@@ -134,10 +134,14 @@ function agentsPage() {
 
 // Preserve the user's selected target on reload. A removed profile must never
 // silently redirect an unsent task to a different provider.
-function projectAgentTarget(id) {
-  let selected = view.agentId || '';
+function projectAgentTarget(id, refreshWelcome) {
+  const storage = 'target:p:' + id;
+  let selected = view.teamId ? 'team:' + view.teamId : view.agentId ?? sessionStorage.getItem(storage) ?? '';
+  const remember = () => selected ? sessionStorage.setItem(storage, selected) : sessionStorage.removeItem(storage);
+  remember();
   const select = el('select', { 'aria-label': 'Assign task to', onchange: () => choose(select.value) });
   const summary = el('span.meta');
+  const details = el('button.quiet', { onclick: () => showTeam(target.team(), id) }, 'Roles', icon('turn'));
   const newButton = el('button.quiet.icon', { title: 'Create agent', 'aria-label': 'Create agent',
     onclick: () => editAgent({}, a => {
       if (!target.node.isConnected) return;
@@ -145,21 +149,34 @@ function projectAgentTarget(id) {
       choose(a.id);
     }) }, icon('plus'));
   function choose(value) {
+    if (select.disabled) return;
     selected = value;
-    if (view.name === 'project' && view.id === id) { view.agentId = selected; keepView(); }
+    remember();
+    if (view.name === 'project' && view.id === id) {
+      view.teamId = selected.startsWith('team:') ? selected.slice(5) : '';
+      view.agentId = view.teamId ? '' : selected;
+      keepView();
+    }
     target.draw();
+    refreshWelcome();
   }
   const target = {
-    node: el('div.agent-target', {}, icon('agents'), select, newButton, summary),
+    node: el('div.agent-target', {}, icon('agents'), select, newButton, details, summary),
+    lock: on => { select.disabled = newButton.disabled = details.disabled = on; },
     agent: () => agentProfiles.find(a => a.id === selected),
-    missing: () => !!selected && !target.agent(),
+    team: () => teamPresets.find(t => 'team:' + t.id === selected),
+    chooseTeam: id => choose(id ? 'team:' + id : ''),
+    missing: () => !!selected && !target.agent() && !target.team(),
     draw() {
       select.replaceChildren(new Option('Project planner', ''),
-        ...agentProfiles.map(a => new Option(a.name, a.id)));
-      if (target.missing()) select.append(new Option('Agent removed', selected));
+        el('optgroup', { label: 'Teams' }, ...teamPresets.map(t => new Option(t.name, 'team:' + t.id))),
+        ...(agentProfiles.length ? [el('optgroup', { label: 'Custom agents' }, ...agentProfiles.map(a => new Option(a.name, a.id)))] : []));
+      if (target.missing()) select.append(new Option('Unavailable', selected));
       select.value = selected;
-      const a = target.agent();
-      summary.textContent = a ? agentSummary(a) : target.missing() ? '' : 'Splits the task into threads';
+      const a = target.agent(), team = target.team();
+      details.hidden = !team;
+      newButton.hidden = !!team;
+      summary.textContent = team ? '3 sessions · May use both providers' : a ? agentSummary(a) : target.missing() ? '' : 'Splits the task into threads';
       summary.title = summary.textContent;
       target.onchange?.();
     }

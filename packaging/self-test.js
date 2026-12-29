@@ -20,7 +20,8 @@ async function check() {
     const html = await response.text();
     assert.ok(html.includes('<title>Tandem</title>'));
     assert.doesNotMatch(html, /__NONCE__|__THEME__|__NAME__|__FEATURE_(STYLES|SCRIPTS)__/);
-    for (const name of ['dashboardPage', 'agentsPage', 'updatesPage', 'projectAgentTarget']) {
+    for (const name of ['dashboardPage', 'agentsPage', 'updatesPage', 'projectAgentTarget',
+      'onboardingPage', 'demoPage', 'teamsPage', 'requestPeerReview', 'peerActions']) {
       assert.ok(html.includes('function ' + name + '('), 'Missing interface module for ' + name);
     }
     const [, script] = html.match(/<script nonce="[^"]+">([\s\S]+?)<\/script>/);
@@ -44,6 +45,8 @@ async function check() {
     assert.equal(state.engines.codex.need, 'install');
     assert.equal(state.portable, process.env.TANDEM_PORTABLE === '1');
     assert.deepEqual(state.agents, []);
+    assert.deepEqual(state.teams.map(t => t.id), ['build', 'triage', 'research', 'studio']);
+    assert.ok(state.teams.every(t => t.members.length === 2 && t.reviewer.readOnly));
     assert.equal(state.updates.current, fs.readFileSync(path.join(root, 'version.txt'), 'utf8').trim());
     assert.equal(state.updates.portable, state.portable);
     assert.equal(state.updates.autoInstall, false);
@@ -56,6 +59,8 @@ async function check() {
     assert.equal(created.status, 200);
     const { data: id } = await created.json();
     assert.ok(id);
+    assert.equal((await post(base, { do: 'project.send', id, teamId: 'unknown', text: 'Try' })).status, 400);
+    assert.equal((await post(base, { do: 'project.review', id, tid: 'unknown' })).status, 404);
     const agent = { do: 'agents.save', name: 'Reviewer', readOnly: true, instructions: 'Report issues only.' };
     assert.equal((await post('https://example.org', agent)).status, 403);
     const saved = await (await post(base, agent)).json();
@@ -67,7 +72,7 @@ async function check() {
     assert.equal(app.updates.state.enabled, false);
     assert.equal((await post(base, { do: 'updates.settings', enabled: 'false' })).status, 400);
     assert.equal((await post(base, { do: 'project.remove', id })).status, 200);
-    console.log('Tandem startup, interface, local permissions, agents, updates and project checks passed.');
+    console.log('Tandem startup, interface, permissions, agents, teams, reviews, updates and project checks passed.');
   } finally {
     await app.close();
     fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 3 });

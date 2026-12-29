@@ -13,6 +13,7 @@ const { SideChat, Projects, readPhoto } = require('./projects.js');
 const { createWeb } = require('./refs.js');
 const { imageInfo } = require('./files.js');
 const { createUpdater } = require('./updates.js');
+const { teams } = require('./teams.js');
 
 const NAME = fs.readFileSync(path.join(__dirname, 'name.txt'), 'utf8').trim(); // the app's name, kept in that one place
 const DATA_DIR = path.join(process.env.LOCALAPPDATA || os.homedir(), NAME);
@@ -22,8 +23,8 @@ const MAX_BODY = 27e6; // a message with six photos of the largest size
 // Read once, so a refresh after an update never mixes a new page with an older running app.
 const asset = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const PAGE = asset('window.html').replaceAll('__NAME__', NAME)
-  .replace('/*__FEATURE_STYLES__*/', () => ['workspace.css', 'dashboard.css'].map(asset).join('\n'))
-  .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'dashboard.js'].map(asset).join('\n'));
+  .replace('/*__FEATURE_STYLES__*/', () => ['workspace.css', 'shell.css', 'dashboard.css', 'onboarding.css'].map(asset).join('\n'))
+  .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'team-ui.js', 'dashboard.js', 'demo.js', 'onboarding.js'].map(asset).join('\n'));
 
 function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser } = {}) {
   const token = crypto.randomBytes(32).toString('hex');
@@ -79,6 +80,7 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   const thread = b => project(b).thread(b.tid);
   // Everything the page can ask for. Nothing a model writes can reach these.
   const actions = {
+    'project.review': b => project(b).review(b),
     'agents.save': b => app.agents.save(b), 'agents.remove': b => app.agents.remove(b),
     'updates.check': () => updates.check(), 'updates.settings': b => updates.setAuto(b), 'updates.download': b => updates.download(b),
     'chat.send': b => side(b).send(b), 'chat.stop': b => side(b).stop(), 'chat.new': b => side(b).reset(),
@@ -130,7 +132,7 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
       for (const p of projects.all.values()) { feeds[p.key] = p.state; for (const t of p.threads.values()) feeds[t.key] = t.state; }
       res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
       res.write(JSON.stringify({ type: 'state', engines: { claude: engines.claude.state, codex: engines.codex.state },
-        feeds, agents: app.agents.list(), updates: updates.state, look, node: process.versions.node, portable }) + '\n');
+        feeds, agents: app.agents.list(), teams, updates: updates.state, look, node: process.versions.node, portable }) + '\n');
       clients.add(res);
       clearTimeout(idle);
       // Window closed (a reload reconnects well within the wait).

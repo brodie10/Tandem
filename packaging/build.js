@@ -13,6 +13,7 @@ const compiler = path.join(process.env.SystemRoot || 'C:\\Windows', 'Microsoft.N
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const assets = ['name.txt', 'version.txt', 'window.html', 'server.js', 'engines.js', 'files.js',
   'agents.js', 'updates.js', 'workspace.js', 'workspace.css', 'dashboard.js', 'dashboard.css',
+  'teams.js', 'team-ui.js', 'onboarding.js', 'onboarding.css', 'demo.js', 'shell.css',
   'plain.js', 'projects.js', 'refs.js', 'sprites.js', 'LICENSE'];
 
 async function nodeLicense() {
@@ -55,6 +56,9 @@ function writeIcon(file) {
 }
 
 async function main() {
+  const version = fs.readFileSync(path.join(root, 'version.txt'), 'utf8').trim();
+  if (!/^\d+\.\d+\.\d+$/.test(version) || !fs.readFileSync(path.join(__dirname, 'Launcher.cs'), 'utf8').includes('AssemblyVersion("' + version + '.0")'))
+    throw new Error('The launcher assembly version and version.txt must match for automatic updates.');
   if (process.platform !== 'win32' || process.arch !== 'x64' || !fs.existsSync(compiler))
     throw new Error('Build with x64 Node.js on Windows with .NET Framework 4.8.');
   fs.mkdirSync(build, { recursive: true });

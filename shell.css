@@ -1,0 +1,125 @@
+/* Shared workspace, chat and project surfaces. Theme choice stays with the window. */
+:root {
+  --bg: light-dark(#fbfcfb, #151a1c);
+  --side: light-dark(#f0f3f1, #191f21);
+  --raise: light-dark(#fff, #1d2426);
+  --mute: light-dark(#f1f4f3, #21292c);
+  --hover: light-dark(#e5ebe8, #2a3336);
+  --picked: light-dark(#d7ebe5, #23413f);
+  --bubble: light-dark(#edf3f0, #233131);
+  --bar: light-dark(#fff, #20282a);
+  --bar-edge: light-dark(#cfd9d5, #3d4c50);
+  --pop: light-dark(#fff, #20282b);
+  --ink: light-dark(#192b2a, #edf3f1);
+  --soft: light-dark(#566767, #a4b6b5);
+  --line: light-dark(#dfe6e3, #303b3d);
+  --control: light-dark(#8d9d99, #728684);
+  --main: light-dark(#10665b, #82deca);
+  --on-main: light-dark(white, #0c2c29);
+  --focus: light-dark(#087864, #74ddc5);
+  --link: light-dark(#00675e, #80dece);
+  --coral: light-dark(#af492b, #ffa787);
+  --shadow: 0 12px 40px light-dark(#1934341a, #0007), 0 2px 6px light-dark(#19343409, #0003);
+  --card-shadow: 0 2px 4px light-dark(#18332906, #0002);
+  --side-w: 254px;
+  --top: 50px;
+  --r: 9px;
+  --R: 15px;
+}
+body { accent-color: var(--main); }
+button.primary { font-weight: 600; }
+.brand { padding: 0 12px 0 20px; height: 64px; }
+.brand > span { font: 650 20px/1 var(--display); letter-spacing: -.045em; }
+.brand i { width: 25px; height: 23px; transform: skewX(-19deg); }
+.brand i::before, .brand i::after { width: 11px; height: 18px; border-radius: 4px; }
+.brand i::before { background: var(--main); }
+.brand i::after { background: light-dark(#e07950, #f29a74); }
+nav { padding-inline: 11px; }
+nav .row > button:first-child { min-height: 36px; }
+nav .row > button:first-child > svg { color: var(--soft); }
+nav .row.now > button:first-child, nav .row.now > button:first-child > svg { color: var(--main); font-weight: 600; }
+nav .row.create-project { background: var(--main); margin-bottom: 8px; }
+nav .row.create-project:hover { background: color-mix(in srgb, var(--main) 91%, var(--ink)); }
+nav .row.create-project > button:first-child, nav .row.create-project > button:first-child > svg { color: var(--on-main); font-weight: 600; }
+nav .row.create-project > button:first-child { min-height: 39px; }
+nav .nav-label, nav .fold { color: var(--soft); text-transform: uppercase; font-size: 10.5px; font-weight: 650; letter-spacing: .095em; }
+nav .nav-label { padding: 18px 11px 7px; }
+nav kbd { border: 1px solid var(--bar-edge); color: var(--soft); font: 11px/18px var(--font); border-radius: 5px; padding-inline: 5px; }
+nav .row.thread > button:first-child { font-size: 13px; min-height: 32px; }
+.foot-side { height: 53px; padding-inline: 10px; }
+.bar-top { padding-inline: 16px; }
+@media (min-width: 901px) {
+  body:not(.tucked) .whole > header.bar-top:has(> .menu:only-child) { height: 18px; }
+}
+.tabs button[aria-pressed=true] { color: var(--main); background: var(--picked); border-color: transparent; font-weight: 600; }
+.box { border-radius: 17px; box-shadow: 0 5px 18px light-dark(#1636320a, #0002); }
+.box:focus-within { border-color: var(--focus); }
+.agent-target .quiet:not(.icon) { min-height: 26px; padding: 2px 7px; font-size: 12px; color: var(--link); }
+.page > div { max-width: 696px; padding: clamp(18px, 4cqw, 44px) clamp(19px, 4cqw, 38px); }
+.page h1, .agent-heading h1 { font: 620 28px/1.25 var(--display); letter-spacing: -.035em; }
+.page label { font-weight: 550; }
+.page input[type=text] { min-height: 40px; border-color: var(--bar-edge); }
+.page .new-team { display: flex; align-items: center; gap: 10px; margin-top: 18px; background: var(--picked); color: var(--main); padding: 12px; border-radius: var(--r); }
+.agent-card, .update-panel, .team-tile { box-shadow: var(--card-shadow); }
+.agent-intro { margin-top: 8px; font-size: 14px; line-height: 1.55; }
+.agent-actions button, .team-tile footer button { font-size: 13px; }
+.agent-card, .team-tile { transition: border-color var(--quick); }
+.agent-card:hover, .team-tile:hover { border-color: var(--bar-edge); }
+@media (max-height: 620px) {
+  .brand { height: 50px; }
+  nav .row > button:first-child { min-height: 32px; }
+  .foot-side { height: 44px; }
+}
+
+/* Preset teams */
+.team-library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.team-tile { display: flex; flex-direction: column; background: var(--raise); border: 1px solid var(--line); border-radius: var(--R); padding: clamp(16px, 2.5cqw, 23px); }
+.team-heading, .team-availability, .team-tile footer, .team-roster > div { display: flex; align-items: center; gap: 10px; }
+.team-heading h2 { font: 600 18px/1.25 var(--display); letter-spacing: -.02em; }
+.team-symbol { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: var(--main); background: color-mix(in srgb, currentColor 10%, transparent); flex: none; }
+.team-symbol svg { width: 20px; height: 20px; stroke-width: 1.65; }
+.team-symbol.triage { color: var(--coral); }
+.team-symbol.research { color: light-dark(#435fa5, #9ab9ff); }
+.team-symbol.studio { color: light-dark(#774491, #d8a9f1); }
+.team-tile > p { color: var(--soft); padding: 13px 0 16px; font-size: 13.5px; line-height: 1.55; }
+.team-roster { display: grid; gap: 7px; margin-top: auto; font-size: 13px; }
+.team-roster > div > span { position: relative; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--mute); color: var(--soft); }
+.team-roster > div:not(:last-child) > span::after { content: ""; position: absolute; top: 100%; height: 7px; border-left: 1px solid var(--bar-edge); }
+.team-roster > div:last-child > span, .team-role > span { background: var(--picked); color: var(--main); }
+.team-roster svg { width: 14px; height: 14px; }
+.team-tile footer { flex-wrap: wrap; justify-content: space-between; padding-top: 14px; margin-top: 18px; border-top: 1px solid var(--line); }
+.team-tile footer button { font-weight: 550; color: var(--main); }
+.team-availability { font-size: 13px; color: var(--soft); flex-wrap: wrap; }
+.team-availability > svg { color: var(--main); }
+.team-availability button.link, .project-welcome button.link { color: var(--link); }
+.team-dialog { max-height: calc(100dvh - 32px); }
+.team-dialog .profile-body { overflow-wrap: anywhere; }
+.team-dialog footer { justify-content: flex-end; flex-wrap: wrap; }
+.team-dialog .status { flex: 1; color: var(--soft); font-size: 13px; }
+.team-dialog .bad:empty { display: none; }
+.team-explainer { display: grid; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.team-role { display: flex; align-items: flex-start; gap: 12px; }
+.team-role > span { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; }
+.team-role .meta, .team-dialog .profile-body > .meta { margin-top: 3px; line-height: 1.55; }
+.profile-body label.review-key { display: flex; align-items: flex-start; padding: 12px; background: var(--warn-bg); border-radius: var(--r); }
+@container (width < 680px) { .team-library { grid-template-columns: 1fr; } }
+
+/* First task, review provenance and sample output */
+.empty.project-welcome { padding: clamp(12px, 4cqw, 36px) 4px; max-width: 550px; white-space: normal; line-height: 1.6; }
+.project-welcome h2 { font: 600 clamp(21px, 3.2cqw, 28px)/1.25 var(--display); letter-spacing: -.03em; margin: 12px 0 7px; color: var(--ink); }
+.project-welcome > svg { width: 30px; height: 30px; color: var(--main); }
+.project-welcome > .meta, .project-welcome > .link { margin-top: 14px; }
+.welcome-picks:not(:empty) { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 20px auto 0; max-width: 380px; }
+.welcome-picks button { font-size: 13px; min-height: 35px; }
+.welcome-picks svg { color: var(--main); }
+.peer-actions { display: flex; flex: none; align-items: center; gap: 5px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); max-height: 24vh; overflow: auto; }
+.peer-actions button { font-size: 12px; min-height: 28px; padding: 3px 8px; }
+.peer-actions button svg { color: var(--main); }
+.peer-note { width: 100%; padding: 7px 9px; color: var(--amber); background: var(--warn-bg); border-radius: var(--r); font-size: 12px; overflow-wrap: anywhere; }
+.demo-step { padding-left: 12px; border-left: 2px solid var(--bar-edge); }
+.demo-step b { color: var(--main); font-size: 13px; }
+.demo-step p { margin-top: 4px; }
+.demo-diff { border: 1px solid var(--line); border-radius: var(--r); overflow: auto; background: var(--mute); padding-bottom: 10px; }
+.demo-diff b { display: block; padding: 9px 14px; font-size: 13px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.demo-diff code { display: block; padding: 1px 14px; white-space: pre; font: 13px/1.6 var(--mono); }
+.demo-diff code.removed { background: var(--del); }
