@@ -1,0 +1,34 @@
+name: Windows build
+on:
+  push:
+    branches: [main, feature/provider-account-sign-in]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Run offline tests
+        run: node --test
+      - name: Build and self-test Windows executable
+        run: node packaging/build.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tandem-Windows-x64
+          path: |
+            dist/Tandem.exe
+            dist/Tandem.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
