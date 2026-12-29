@@ -65,8 +65,9 @@ function runProcess({ id, exe, args, input = '', cwd, signal, timeout, login = f
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(accountError('cancelled'));
     const [cmd, ...prefix] = Array.isArray(exe) ? exe : [exe];
+    const statusCheck = id === 'grok' && args[0] === 'status' && !login;
     const proc = spawn(cmd, [...prefix, ...args], { cwd, windowsHide: true, shell: false, env: accountEnv(id),
-      stdio: login ? 'ignore' : ['pipe', 'pipe', 'ignore'] });
+      stdio: login ? 'ignore' : ['pipe', 'pipe', statusCheck ? 'pipe' : 'ignore'] });
     let output = '', size = 0, stopped = false, problem = '', settled = false;
     const interactive = typeof input === 'function';
     const stop = (why = '') => {
@@ -75,7 +76,14 @@ function runProcess({ id, exe, args, input = '', cwd, signal, timeout, login = f
       problem = why;
       // A newly opened browser must not be included in a login cancellation.
       if (login) proc.kill();
-      else { proc.stdin.end(); void killTree(proc); }
+      else {
+        // A detached helper may inherit the pipe. Do not wait for its handles
+        // after cancellation or once a persistent protocol has replied.
+        proc.stdin.destroy();
+        proc.stdout.destroy();
+        proc.stderr?.destroy();
+        void killTree(proc);
+      }
     };
     const abort = () => stop('cancelled');
     const timer = setTimeout(() => stop('timeout'), timeout);
@@ -100,6 +108,12 @@ function runProcess({ id, exe, args, input = '', cwd, signal, timeout, login = f
     });
     if (login) return;
     proc.stdin.on('error', () => {}); // May exit before consuming input.
+    // Grok versions can print their signed-out status to either stream.
+    // The adapter examines it only in memory and never returns account details.
+    if (statusCheck) proc.stderr.setEncoding('utf8').on('error', () => stop('agent')).on('data', chunk => {
+      if (!stopped && (size += Buffer.byteLength(chunk)) < 65536) output += chunk;
+      else stop('agent');
+    });
     proc.stdout.on('error', () => stop('agent'));
     proc.stdout.setEncoding('utf8').on('data', chunk => {
       if (stopped) return;

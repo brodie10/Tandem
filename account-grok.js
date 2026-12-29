@@ -95,6 +95,15 @@ async function exchange(run, task) {
 }
 
 async function probe(run) {
+  // Grok Build 2 on Windows can wait indefinitely in ACP while signed out.
+  // Its status command can exit 0 even for "Not logged in". Check that the
+  // command exists first, since earlier versions may treat words as prompts.
+  const help = await run(['status', '--help']);
+  if (help.code === 0 && /\bNot logged in:|Usage:\s+grok(?:\.exe)? status\b/i.test(help.stdout)) {
+    const status = await run(['status']);
+    if (/\bnot logged in\b/i.test(status.stdout) || status.code === 1) return false;
+  }
+  // Never take a status exit code alone as proof of a usable login.
   return (await exchange(run)) && [{ id: MODEL, name: 'Grok 4.7' }];
 }
 async function ask(run, task) {

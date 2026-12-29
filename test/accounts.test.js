@@ -77,7 +77,9 @@ test('Account login enables text chat, pins Gemini and clears context on disconn
   const { post, send, engine, prompts, commands } = await fixture(t);
   assert.deepEqual(commands, []);
   await post('provider.signin');
-  assert.deepEqual(commands.map(a => a[3]), ['login', 'login', 'login', 'models']);
+  await post('chat.send', { side: 'gemini', model, text: 'Needs billing consent' }, false);
+  assert.equal(prompts.length, 0);
+  assert.deepEqual(commands.map(a => a.find(v => v === 'login' || v === 'models')), ['login', 'login', 'login', 'models']);
   assert.equal(engine.state.status, 'ready');
   assert.equal(engine.state.auth, 'account');
   assert.deepEqual(engine.state.models.map(m => m.id), [model]);
@@ -105,7 +107,7 @@ test('An existing Google session skips login and validates structured replies', 
     signedIn: true, ask: () => answer('ignored', outputs.shift()),
   });
   await post('provider.signin');
-  assert.deepEqual(commands.map(a => a[3]), ['login', 'models']);
+  assert.deepEqual(commands.map(a => a.find(v => v === 'login' || v === 'models')), ['login', 'models']);
   const opts = { model, once: true, text: 'Summarize', schema: SCHEMA };
   assert.deepEqual((await engine.turn(opts).done).output, valid);
   assert.ok((await engine.turn(opts).done).error);

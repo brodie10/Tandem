@@ -43,6 +43,7 @@ test('Cancellation and a timeout stop a child that never returns a response', { 
 function grokInvoke(mode) {
   return async ({ input, login, args, cwd }) => {
     assert.equal(login, false);
+    if (args[0] === 'status') return { code: 0, stdout: args.includes('--help') ? 'Usage: grok status' : 'Signed in' };
     assert.deepEqual(args.slice(-2), ['agent', 'stdio']);
     assert.deepEqual(fs.readdirSync(cwd), []);
     let done = false;
@@ -125,4 +126,48 @@ test('DeepSeek runs the packaged plugin in an isolated child, with account-only 
   assert.equal(await account.ask({ model: 'deepseek-flash', text: 'Example' }, [], signal), 'yes');
   assert.equal(new Set(dirs).size, 2);
   for (const dir of dirs) assert.equal(fs.existsSync(dir), false);
+});
+
+test('Account probing retries only after explicit provider login, then rechecks the session', async () => {
+  let launched = 0, probes = 0;
+  const account = await openAccount('grok', signal, { find: () => 'grok', invoke: async call => {
+    if (call.login) {
+      launched++;
+      assert.equal(call.args[0], 'login');
+      return { code: 0 };
+    }
+    if (call.args[0] === 'status') return { code: 0, stdout: 'Older version' };
+    if (++probes === 1) {
+      const reply = packet => call.input(packet && JSON.stringify({ jsonrpc: '2.0', ...packet }), () => {}, () => {});
+      reply(null);
+      reply({ id: 1, result: { protocolVersion: 1, authMethods: [{ id: 'cached_token' }] } });
+      reply({ id: 2, error: { code: -32000, message: 'Authentication required' } });
+      return { code: 0 };
+    }
+    return grokInvoke('answer')(call);
+  } });
+  assert.equal(launched, 1);
+  assert.equal(probes, 2);
+  assert.equal(account.models[0].id, 'grok-4.7');
+});
+
+test('Successful login command without a verified session cannot mark the account ready', async () => {
+  let attempts = 0;
+  await assert.rejects(openAccount('gemini', signal, { find: () => 'agy', invoke: async call => {
+    if (call.login) { attempts++; return { code: 0 }; }
+    return { code: 1 };
+  } }), { reason: 'login' });
+  assert.equal(attempts, 1);
+});
+
+test('Grok Build 2 can exit zero even when no user has signed in', async () => {
+  let launches = 0;
+  const steps = [];
+  await assert.rejects(openAccount('grok', signal, { find: () => 'grok', invoke: async ({ args, login }) => {
+    if (login) { launches++; return { code: 0 }; }
+    steps.push(args[0]);
+    return { code: 0, stdout: args.includes('--help') ? 'Usage: grok status' : 'Not logged in: no saved account' };
+  } }), { reason: 'login' });
+  assert.deepEqual(steps, ['status', 'status', 'status', 'status']);
+  assert.equal(launches, 1);
 });

@@ -14,11 +14,12 @@ function onboardingPage() {
     { id: 'grok', name: 'xAI Grok', url: 'https://console.x.ai/team/default/api-keys',
       tool: 'Grok Build CLI', install: 'https://docs.grok.com/build/overview',
       action: 'Sign in with Grok', command: 'grok login',
-      info: 'Install Grok Build CLI first. Tandem checks for a signed-in account and opens your browser if needed. Your plan must include Grok Build access.' },
+      info: 'Install Grok Build CLI first. Tandem checks for a signed-in account and opens your browser if needed. Your plan needs Grok Build access. Custom Grok settings can change billing.' },
     { id: 'deepseek', name: 'DeepSeek', url: 'https://platform.deepseek.com/api_keys',
       tool: 'DeepSeek Harness CLI', install: 'https://github.com/deepseek-ai/deepseek-harness#readme',
       action: 'Connect signed-in account', command: 'dsh web',
-      info: 'With Node.js and npm installed, run npm install -g @deepseek-ai/dsh@0.4.0-rc.1 in PowerShell. Run dsh web and sign in there first. Requests use your prepaid DeepSeek Open Platform balance.' },
+      installCommand: 'npm install -g @deepseek-ai/dsh@0.4.0-rc.1',
+      info: 'Sign in through DeepSeek Harness first. Requests use your prepaid DeepSeek Open Platform balance.' },
   ].filter(p => engines[p.id]);
   const returning = Object.keys(feeds).some(k => k.startsWith('p:'));
   const main = document.querySelector('main');
@@ -47,13 +48,13 @@ function onboardingPage() {
     }
   }
 
-  function signIn(p) {
+  function commandBlock(p, explanation, purpose) {
     const code = el('code', { tabIndex: 0 }, p.command);
     const notice = el('span.onb-copy-status', { role: 'status' });
     const label = el('span', {}, 'Copy');
     let timer;
     const copy = el('button.quiet', {
-      'aria-label': 'Copy ' + p.name + ' sign-in command',
+      'aria-label': 'Copy ' + p.name + ' ' + purpose + ' command',
       onclick: async () => {
         clearTimeout(timer);
         try {
@@ -71,8 +72,13 @@ function onboardingPage() {
       }
     }, icon('copy'), label);
     return el('div.onb-login', {},
-      el('p', {}, 'Open Start, type ', el('code', {}, 'cmd'), ' and press Enter. Run this command to sign in with your ' + p.account + ' account.'),
+      explanation,
       el('div.onb-command', {}, code, copy), notice);
+  }
+
+  function signIn(p) {
+    return commandBlock(p, el('p', {}, 'Open Start, type ', el('code', {}, 'cmd'),
+      ' and press Enter. Run this command to sign in with your ' + p.account + ' account.'), 'sign-in');
   }
 
   function providerCard(p) {
@@ -138,7 +144,8 @@ function onboardingPage() {
     const login = el('button.onb-login.primary', { 'aria-describedby': 'onb-account-info onb-api-terms',
       onclick: () => change('signin') });
     const cancel = el('button.onb-cancel', { onclick: () => change('disconnect') }, 'Cancel sign-in');
-    const account = el('div.onb-account', {}, accountInfo, el('div.onb-account-actions', {}, login, cancel, install));
+    const commands = el('div.onb-account-commands', { hidden: true });
+    const account = el('div.onb-account', {}, accountInfo, commands, el('div.onb-account-actions', {}, login, cancel, install));
     const toggle = el('button.onb-toggle.quiet', { onclick: () => {
       if (pending || !current || engines[current.id].status !== 'unavailable') return;
       field.value = '';
@@ -170,6 +177,10 @@ function onboardingPage() {
       current = current === p ? null : p;
       keyMode = false;
       if (current) {
+        commands.replaceChildren();
+        if (p.installCommand) commands.append(
+          commandBlock({ ...p, command: p.installCommand }, el('p', {}, '1. With Node.js and npm installed, run this once in Command Prompt.'), 'installation'),
+          commandBlock(p, el('p', {}, '2. Run this command and sign in, then return here to connect.'), 'sign-in'));
         install.replaceChildren(webLink(p.install, [p.tool + ' setup', icon('go')]));
         title.textContent = p.name + ' API key';
         const link = webLink(p.url, ['Get API key', icon('go')]);
@@ -268,6 +279,7 @@ function onboardingPage() {
       if (e.status === 'starting') keyMode = e.auth === 'api';
       signIn.hidden = ready || !keyMode;
       account.hidden = ready || keyMode;
+      commands.hidden = signing || !current.installCommand;
       accountInfo.textContent = !signing ? current.info : current.id === 'deepseek'
         ? 'Checking your Harness sign-in…' : 'Finish signing in if your browser opens. If it doesn’t, cancel and run “' + current.command + '” in PowerShell.';
       toggle.hidden = ready || busy;

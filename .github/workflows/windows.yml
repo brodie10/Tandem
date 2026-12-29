@@ -9,6 +9,56 @@ permissions:
   contents: read
 
 jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Run offline tests
+        run: node --test
+      - name: Build and self-test Windows executable
+        run: node packaging/build.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Tandem-Windows-x64
+          path: |
+            dist/Tandem.exe
+            dist/Tandem.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  harness:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Install the pinned Harness CLI in a temporary directory
+        run: npm install --no-audit --no-fund --ignore-scripts --prefix "$env:RUNNER_TEMP\dsh" @deepseek-ai/dsh@0.4.0-rc.1
+      - name: Verify the Harness account probe without signing in
+        run: |
+          @'
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const { openAccount } = require('./accounts');
+          const cli = path.join(process.env.RUNNER_TEMP, 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js');
+          assert.rejects(openAccount('deepseek', AbortSignal.timeout(45000), {
+            find: () => [process.execPath, cli],
+          }), { reason: 'login' }).then(() => console.log('Harness reports no signed-in user.'));
+          '@ | node
 
   preview-tools:
     if: github.event_name == 'push' && github.ref == 'refs/heads/feature/provider-account-sign-in'
@@ -17,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [grok]
+        tool: [gemini, grok]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,49 +91,19 @@ jobs:
           TOOL: ${{ matrix.tool }}
         run: |
           @'
-          const { findAccountTool, accountEnv } = require('./accounts');
-          const { spawn, spawnSync } = require('node:child_process');
-          const os = require('node:os'), fs = require('node:fs'), path = require('node:path');
-          const [exe] = findAccountTool('grok');
-          const common = ['--no-auto-update'];
-          const init = JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:1,clientCapabilities:{}}}) + '\n';
-          const auth = JSON.stringify({jsonrpc:'2.0',id:2,method:'authenticate',params:{methodId:'cached_token',_meta:{headless:true}}}) + '\n';
-          function check(label, args, env) {
-            return new Promise(resolve => {
-              const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-probe-'));
-
-              const p = spawn(exe, args,{ cwd, windowsHide:true, env });
-              const timer = setTimeout(()=>{ console.log(label,'timeout');p.kill(); },18000);
-              p.stdin.on('error',()=>{});
-              p.stdout.on('data',c=>{
-                const s=c.toString();console.log(label, 'response', s.includes('Authentication required')?'signed out':s.slice(0,30));
-                if(s.includes('authMethods')) p.stdin.write(auth);else p.kill();
-              });
-              p.on('exit',code=>{clearTimeout(timer);console.log(label,'exit',code);resolve()});
-              p.stdin.write(init);
-            });
-          }
-          let args;
-          require('./account-grok').probe(async a=>{args=a; throw Error('args only')}).catch(async()=>{
-            const grok = accountEnv('grok');
-            const keys = list => Object.fromEntries(list.split(' ').filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
-            const system = keys('OS COMPUTERNAME SystemDrive PROCESSOR_ARCHITECTURE PROCESSOR_LEVEL PROCESSOR_IDENTIFIER PROCESSOR_REVISION NUMBER_OF_PROCESSORS ProgramW6432 CommonProgramFiles CommonProgramW6432 CommonProgramFiles(x86) PUBLIC ALLUSERSPROFILE PSModulePath');
-            const alias = { ...grok, ...system };
-            for(const k of ['Path','ComSpec','ProgramData','windir','SystemRoot','ProgramFiles','ProgramFiles(x86)']){
-              const match=Object.keys(alias).find(n=>n.toLowerCase()===k.toLowerCase());
-              if(match){const v=alias[match];delete alias[match];alias[k]=v;}
-            }
-            const upper = Object.fromEntries(Object.entries(alias).map(([k,v])=>[k.toUpperCase(),v]));
-            const clean={...grok, ...system};
-            delete clean.HTTP_PROXY;delete clean.HTTPS_PROXY;delete clean.NO_PROXY;
-            const known = { ...clean, HOME:clean.USERPROFILE, USERPROFILE:clean.USERPROFILE, TERM:'dumb', LANG:'en_US.UTF-8' };
-            const status = spawnSync(exe, ['status'], {cwd:os.tmpdir(),env:alias,encoding:'utf8',timeout:8000});
-            console.log('status result',status.status,/not logged in/i.test(status.stdout+' '+status.stderr));
-            await Promise.all([
-              check('native',args,alias),check('uppercase',args,upper),
-              check('clean',args,clean),check('defaults',args,known),
-              check('status',args,{...known,CI:'true'}),
-            ]);
-            process.exit(0);
+          const { runProcess, findAccountTool } = require('./accounts');
+          const id = process.env.TOOL;
+          const adapter = require('./account-' + id);
+          const exe = findAccountTool(adapter.binary);
+          if (!exe) throw Error('Official tool not found');
+          const cwd = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'probe-'));
+          const run = (args, input) => {
+            if (args.includes('login') && !args.includes('--status')) throw Error('Unexpected login');
+            return runProcess({ id, exe, args, input, cwd, timeout: 30000, signal: AbortSignal.timeout(35000) });
+          };
+          run.cwd = cwd;
+          adapter.probe(run).then(result => {
+            if (result !== false) throw Error('Expected signed-out status');
+            console.log('Confirmed signed out');
           });
           '@ | node

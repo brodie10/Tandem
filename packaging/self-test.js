@@ -20,6 +20,11 @@ async function check() {
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.ok(html.includes('<title>Tandem</title>'));
+    for (const label of ['Sign in with Google', 'Sign in with Grok', 'Connect signed-in account', 'Use an API key instead']) {
+      assert.ok(html.includes(label), 'Missing Setup option: ' + label);
+    }
+    const bridge = await import(require('node:url').pathToFileURL(path.join(root, 'account-deepseek-plugin.mjs')).href);
+    assert.equal(typeof bridge.apply, 'function');
     assert.doesNotMatch(html, /__NONCE__|__THEME__|__NAME__|__PROVIDER_NAMES__|__API_PROVIDERS__|__FEATURE_(STYLES|SCRIPTS)__/);
     for (const name of ['dashboardPage', 'agentsPage', 'updatesPage', 'projectAgentTarget',
       'onboardingPage', 'demoPage', 'teamsPage', 'requestPeerReview', 'peerActions', 'chatsPage', 'billingNotice']) {
