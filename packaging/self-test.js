@@ -19,9 +19,9 @@ async function check() {
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.ok(html.includes('<title>Tandem</title>'));
-    assert.doesNotMatch(html, /__NONCE__|__THEME__|__NAME__|__FEATURE_(STYLES|SCRIPTS)__/);
+    assert.doesNotMatch(html, /__NONCE__|__THEME__|__NAME__|__PROVIDER_NAMES__|__API_PROVIDERS__|__FEATURE_(STYLES|SCRIPTS)__/);
     for (const name of ['dashboardPage', 'agentsPage', 'updatesPage', 'projectAgentTarget',
-      'onboardingPage', 'demoPage', 'teamsPage', 'requestPeerReview', 'peerActions']) {
+      'onboardingPage', 'demoPage', 'teamsPage', 'requestPeerReview', 'peerActions', 'chatsPage', 'billingNotice']) {
       assert.ok(html.includes('function ' + name + '('), 'Missing interface module for ' + name);
     }
     const [, script] = html.match(/<script nonce="[^"]+">([\s\S]+?)<\/script>/);
@@ -43,6 +43,12 @@ async function check() {
     assert.equal(state.type, 'state');
     assert.equal(state.engines.claude.need, 'install');
     assert.equal(state.engines.codex.need, 'install');
+    assert.deepEqual(Object.keys(state.engines), ['claude', 'codex', 'gemini', 'grok', 'deepseek']);
+    for (const id of ['gemini', 'grok', 'deepseek']) {
+      assert.equal(state.engines[id].need, 'key');
+      assert.equal(state.engines[id].status, 'unavailable');
+      assert.deepEqual(state.feeds[id].messages, []);
+    }
     assert.equal(state.portable, process.env.TANDEM_PORTABLE === '1');
     assert.deepEqual(state.agents, []);
     assert.deepEqual(state.teams.map(t => t.id), ['build', 'triage', 'research', 'studio']);
@@ -53,6 +59,10 @@ async function check() {
     const post = (origin, body) => fetch(base + '/api', {
       method: 'POST', headers: { ...headers, origin }, body: JSON.stringify(body),
     });
+    assert.equal((await post('https://example.org', { do: 'provider.connect', app: 'gemini' })).status, 403);
+    assert.equal((await post(base, { do: 'provider.connect', app: 'claude' })).status, 400);
+    assert.equal((await post(base, { do: 'provider.connect', app: 'gemini', key: '' })).status, 400);
+    assert.equal((await post(base, { do: 'provider.disconnect', app: 'grok' })).status, 200);
     const project = { do: 'project.create', name: 'Smoke test', folder: '', only: [] };
     assert.equal((await post('https://example.org', project)).status, 403);
     const created = await post(base, project);

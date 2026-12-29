@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
+const { NAMES } = require('./providers.js');
 
 const fail = (message, code = 400) => Object.assign(new Error(message), { code });
 function field(value = '', max, label, multiline = false) {
@@ -18,7 +19,7 @@ function profile(data) {
   if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id)) throw fail('Invalid agent ID.');
   const name = field(data.name, 60, 'Agent name');
   if (!name) throw fail('Give the agent a name.');
-  if (!['', 'claude', 'codex'].includes(app)) throw fail('Choose Automatic, Claude or Codex.');
+  if (typeof app !== 'string' || (app && !Object.hasOwn(NAMES, app))) throw fail('Choose Automatic or a supported provider.');
   if (typeof readOnly !== 'boolean') throw fail('Choose a valid file permission.');
   const model = field(data.model, 512, 'Model');
   const effort = field(data.effort, 64, 'Effort');
@@ -59,7 +60,7 @@ class Agents {
       throw fail('There is already an agent with that name.', 409);
     // A previously selected model may be offline. Its profile can still be renamed or reassigned.
     if (next.model && (old?.app !== next.app || old.model !== next.model || old.effort !== next.effort)) {
-      const bad = this.app.engines[next.app].check(next.model, next.effort);
+      const bad = this.app.engines[next.app]?.check(next.model, next.effort) ?? 'Choose an available provider.';
       if (bad) throw fail(bad);
     }
     this.commit(old ? this.items.map(a => a === old ? next : a) : [...this.items, next]);

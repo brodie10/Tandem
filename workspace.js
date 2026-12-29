@@ -20,7 +20,7 @@ function editAgent(initial = {}, saved = () => {}) {
   const instructions = el('textarea', { rows: 5, maxLength: 12000, value: initial.instructions || '',
     placeholder: 'Describe how to approach each task, what to avoid and how to report results.' });
   const provider = el('select', { onchange: () => models('','') },
-    new Option('Automatic', ''), new Option('Claude Code', 'claude'), new Option('Codex', 'codex'));
+    new Option('Automatic', ''), ...Object.entries(names).map(([id, name]) => new Option(id === 'claude' ? 'Claude Code' : name, id)));
   const model = el('select', { onchange: () => efforts('') }), effort = el('select');
   const permission = el('select', { onchange: describe }, new Option('Suggest edits', 'edit'), new Option('Read only', 'read'));
   const hint = el('p.meta'), modelHint = el('p.meta');
@@ -43,7 +43,7 @@ function editAgent(initial = {}, saved = () => {}) {
     const e = engines[provider.value];
     fill(model, (e?.models || []).map(m => [m.id, m.name || m.id]), keep);
     modelHint.textContent = !e ? 'Automatic picks an available provider and model for each new task.'
-      : e.status === 'ready' ? 'This agent will use ' + names[provider.value] + '.'
+      : e.status === 'ready' ? 'This agent will use ' + names[provider.value] + (apiProviders.includes(provider.value) ? ' for text tasks. API usage may incur charges.' : '.')
       : 'You can save this profile now. Connect ' + names[provider.value] + ' in Setup before assigning work.';
     efforts(power);
   }
@@ -176,7 +176,7 @@ function projectAgentTarget(id, refreshWelcome) {
       const a = target.agent(), team = target.team();
       details.hidden = !team;
       newButton.hidden = !!team;
-      summary.textContent = team ? '3 sessions · May use both providers' : a ? agentSummary(a) : target.missing() ? '' : 'Splits the task into threads';
+      summary.textContent = team ? '3 sessions · May use multiple providers' : a ? agentSummary(a) : target.missing() ? '' : 'Splits the task into threads';
       summary.title = summary.textContent;
       target.onchange?.();
     }

@@ -27,6 +27,18 @@
   --R: 15px;
 }
 body { accent-color: var(--main); }
+.gemini { --accent: light-dark(#425bc6, #a5beff); }
+.grok { --accent: light-dark(#303b44, #e2e9ed); }
+.deepseek { --accent: light-dark(#006cb9, #7dcfff); }
+.chat-provider { max-width: 100%; min-width: 0; font-size: 14px; font-weight: 600; border-color: transparent; padding-left: 4px; }
+.chat-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.duo .bar-top .push { flex: none; min-width: 0; padding-inline: 7px; }
+.duo .bar-top .name { gap: 4px; flex: 0 1 auto; }
+.chat-connect button { margin-top: 15px; }
+.compose .warn { max-height: 25vh; overflow-y: auto; font-size: 13px; }
+.compose .using > span:not(.app) { overflow: hidden; text-overflow: ellipsis; }
+.compose .using { max-width: 78%; }
+.compose .using .app { flex: none; }
 button.primary { font-weight: 600; }
 .brand { padding: 0 12px 0 20px; height: 64px; }
 .brand > span { font: 650 20px/1 var(--display); letter-spacing: -.045em; }

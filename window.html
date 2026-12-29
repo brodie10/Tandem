@@ -551,7 +551,10 @@
 <script nonce="__NONCE__">
 'use strict';
 const token = new URLSearchParams(location.search).get('t');
-const names = { claude: 'Claude', codex: 'Codex' };
+const names = __PROVIDER_NAMES__;
+const apiProviders = __API_PROVIDERS__;
+const providerIds = Object.keys(names);
+const cliProviders = providerIds.filter(id => !apiProviders.includes(id));
 const states = { queued: 'Waiting', running: 'Working', done: 'Done', failed: 'Failed', stopped: 'Stopped', paused: 'Needs your OK', review: 'Ready to review' };
 let engines = {}, feeds = {}, view = null, live = [];
 let agentProfiles = [], teamPresets = [], updateState = {};
@@ -623,7 +626,7 @@ const modelName = (app, id) => engines[app]?.models.find(m => m.id === id)?.name
 const using = (app, model, effort) => [appTag(app), ` · ${modelName(app, model)}${effort ? ` · ${effort} effort` : ''}`];
 
 // ---------- pictures ----------
-// Fetched with the token from this app only. A project's own pictures are never sent to Claude or Codex;
+// Fetched with the token from this app only. A project's own pictures are never sent to providers automatically;
 // photos you send and references you keep are.
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1033,7 +1036,7 @@ function okCard(id, tid, only) {
     const t = feeds[`t:${tid}`], why = feeds[`p:${id}`]?.messages.findLast(m => m.tid === tid && m.paused);
     const hide = t?.state !== 'paused' || (only && only !== why);
     if (hide || node.hidden || !node.children.length) node.replaceChildren(...(hide ? [] : [el('div.line', {}, chip('paused')), !only && el('p', {}, why?.text || 'It is waiting before it starts.'),
-      el('div.actions', {}, el('button.primary', { onclick: async () => { const warn = Object.values(engines).map(e => e.keyWarning).filter(Boolean).join('\n'); if (!warn || window.confirm(`${warn}\n\nStart anyway?`)) bad.textContent = (await api('thread.resume', { id, tid, keyOk: true })).error || ''; } }, 'Start anyway'),
+      el('div.actions', {}, el('button.primary', { onclick: async () => { const warn = billingNotice(providerIds); if (!warn || window.confirm(`${warn}\n\nStart anyway?`)) bad.textContent = (await api('thread.resume', { id, tid, keyOk: true })).error || ''; } }, 'Start anyway'),
         el('button', { onclick: () => api('thread.stop', { id, tid }) }, 'Do not start')), bad].filter(Boolean)));
     node.hidden = hide;
   });
@@ -1185,8 +1188,15 @@ function picker(apps, { label = 'Model', auto, onchange } = {}) {
     node.setAttribute('aria-label', `${label}: ${[v.app && names[v.app], name, v.effort && `${v.effort} effort`].filter(Boolean).join(', ')}. Change`);
   };
   const draw = want => {
-    const keep = want ? `${want.app}|${want.model}` : model.value;
+    const keep = want ? (want.app ? want.app + '|' + want.model : '') : model.value;
     model.replaceChildren(...(auto ? [new Option('Automatic', '')] : []), ...apps.flatMap(a => { const o = engines[a].models.map(m => new Option(m.name, `${a}|${m.id}`)); return apps.length > 1 && o.length ? [el('optgroup', { label: names[a] }, ...o)] : o; }));
+    // Keep a pinned selection visible after disconnect instead of rerouting it.
+    const [id, ...parts] = keep.split('|');
+    if (apps.includes(id) && parts.length && ![...model.options].some(o => o.value === keep)) {
+      const offline = new Option(parts.join('|') + ' (unavailable)', keep);
+      offline.disabled = true;
+      model.append(offline);
+    }
     if (!model.options.length) model.append(new Option('—', ''));
     if ([...model.options].some(o => o.value === keep)) model.value = keep;
     node.disabled = model.options.length < 2 && !model.value;
@@ -1257,9 +1267,12 @@ function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, se
   }
   function draw() {
     const selected = target?.agent() || target?.team();
-    const providers = selected?.app ? [selected.app] : apps;
-    const why = can() || (d.photos.length && !sees() ? 'This model cannot look at photos. Pick another one, or remove the photos.' : ''), warn = providers.map(a => engines[a]).filter(e => e.status === 'ready' && e.keyWarning).map(e => e.keyWarning).join('\n');
+    const single = selected?.app || (!target && pick.value().app);
+    const providers = single ? [single] : apps;
+    attach.hidden = !sees();
+    const why = can() || (d.photos.length && !sees() ? 'This model cannot look at photos. Pick another one, or remove the photos.' : ''), warn = billingNotice(providers);
     if (box.value !== d.text) box.value = d.text;
+    if (keyText.textContent !== warn) { keyBox.checked = false; confirm = null; }
     keyWarn.hidden = !warn;
     keyText.textContent = warn;
     ask.hidden = !confirm;
@@ -1293,28 +1306,12 @@ function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, se
   node.addPhotos = addPhotos;
   return { node, draw, box };
 }
-const modelSees = v => engines[v.app]?.models.find(m => m.id === v.model)?.sees !== false;
+const modelSees = v => {
+  const ids = v.app ? [v.app] : providerIds;
+  return ids.some(id => engines[id]?.status === 'ready' && engines[id].models.some(m => (!v.model || m.id === v.model) && m.sees !== false));
+};
 const engineWait = app => { const e = engines[app]; return !e ? 'Pick a model.' : e.status === 'ready' ? '' : e.status === 'starting' ? 'Starting…' : e.notice; };
 const escStops = (node, busy, stop) => node.addEventListener('keydown', e => { if (e.key === 'Escape' && busy() && !document.querySelector('.pop, dialog[open]')) { e.stopPropagation(); stop(); } });
-
-// ---------- side by side ----------
-
-function sidePanel(side) {
-  const busy = () => feeds[side].busy, stop = () => api('chat.stop', { side }), work = workingLine(side);
-  const l = log(side, `${names[side]} conversation`, () => (engines[side].status === 'unavailable' ? [`${names[side]} is not available`, engines[side].notice] : [`Chat with ${names[side]}`, 'Send the same question to both apps to compare their answers.']), null, null, { side }, [work.node]);
-  const p = picker([side], { label: `${names[side]} model`, onchange: () => c.draw() });
-  const c = composer({ key: side, who: names[side], placeholder: `Message ${names[side]}`, apps: [side], pick: p, busy, stop, sees: () => modelSees(p.value()), can: () => (engines[side].status === 'unavailable' ? 'Not available' : engineWait(side)), send: b => api('chat.send', { side, ...b, ...p.value() }) });
-  const node = el(`section.${side}`, { 'aria-label': names[side] }, el('header.bar-top', {}, side === 'claude' && menuB(), el('div.name', {}, el('h1', {}, appTag(side))), el('button.quiet.push', { 'aria-label': `New ${names[side]} chat`, onclick: async () => { await api('chat.new', { side }); c.box.focus(); } }, icon('plus'), 'New chat')), l.node, c.node);
-  escStops(node, busy, stop);
-  requestAnimationFrame(() => l.draw());
-  p.draw(); c.draw();
-  live.push(e => {
-    if (e.key === side || e.type === 'focus') { l.on(e); if (e.key) c.draw(); }
-    if (e.key === side || e.type === 'second') work.draw();
-    if (e.key === `engine:${side}`) { if (e.fields.models) p.draw(); if (e.fields.notice) l.draw(); c.draw(); }
-  });
-  return node;
-}
 
 // ---------- the plain version of a reply ----------
 // Shown first, always as plain text. Facts the app knows itself come from its own data and not from the reply.
@@ -1340,7 +1337,7 @@ function replyParts(m, home) {
     if (live || m.paused || text.length < 140) return [...blocks(text), ...(fact ? [fact] : [])];
     const bad = el('span.bad', { role: 'alert' }), b = el('button.link', { onclick: async () => {
       b.disabled = true; b.textContent = 'Simplifying…'; bad.textContent = '';
-      const warn = Object.values(engines).map(e => e.keyWarning).filter(Boolean).join('\n');
+      const warn = billingNotice(providerIds);
       let r = warn && !window.confirm(`${warn}\n\nSimplify anyway?`) ? {} : await api('message.simplify', { ...at(), keyOk: true });
       if (r.reason === 'limits') r = window.confirm(r.error) ? await api('message.simplify', { ...at(), keyOk: true, force: true }) : {};
       b.disabled = false; b.textContent = 'Simplify'; bad.textContent = r.error || '';
@@ -1381,7 +1378,9 @@ function limitOf(app, key) {
   return { app, key, passed, known: !!w && !passed, percent: w?.percent, resetsAt: w?.resetsAt, label: WINDOWS.find(x => x[0] === key)[1] };
 }
 const tightest = apps => apps.flatMap(a => WINDOWS.map(([k]) => limitOf(a, k))).filter(x => x.known).sort((a, b) => b.percent - a.percent)[0];
-const meters = () => ['claude', 'codex'].map(app => {
+const meters = () => [...cliProviders, ...apiProviders.filter(id => engines[id]?.status === 'ready')].map(app => {
+  if (apiProviders.includes(app)) return el('div.' + app, {}, el('div.head', {}, appTag(app), el('span.meta', {}, 'API billing')),
+    el('p.meta', {}, 'Usage and charges are available from your provider.'));
   const e = engines[app], read = Math.max(0, ...Object.values(e.limits).map(w => w.readAt || 0)), plan = e.plan && `${e.plan[0].toUpperCase()}${e.plan.slice(1)}`;
   return el(`div.${app}`, {}, el('div.head', {}, appTag(app), el('span.meta', {}, e.status === 'unavailable' ? 'Not available' : [plan, read && `as of ${when(read)}`].filter(Boolean).join(', '))),
     ...WINDOWS.map(([key, label]) => {
@@ -1396,9 +1395,9 @@ const limitsBox = () => el('div.limits', { role: 'group', 'aria-label': 'Usage l
 const usedText = t => (t ? `${names[t.app]} ${t.label.toLowerCase()} limit ${t.percent}% used` : 'limit not known yet');
 function drawLimits() {
   document.querySelectorAll('.limits').forEach(n => n.replaceChildren(...meters()));
-  const b = document.querySelector('.use'), t = ['claude', 'codex'].map(a => tightest([a]));
-  b.replaceChildren(...['claude', 'codex'].map((a, i) => { const n = el(`span.app.${a}`, {}, t[i] ? `${t[i].percent}%` : '–'); n.title = names[a]; return n; }));
-  b.setAttribute('aria-label', `Limits: ${['claude', 'codex'].map((a, i) => (t[i] ? usedText(t[i]) : `${names[a]} not known yet`)).join(', ')}`);
+  const b = document.querySelector('.use'), t = cliProviders.map(a => tightest([a]));
+  b.replaceChildren(...cliProviders.map((a, i) => { const n = el(`span.app.${a}`, {}, t[i] ? `${t[i].percent}%` : '–'); n.title = names[a]; return n; }));
+  b.setAttribute('aria-label', `Limits: ${cliProviders.map((a, i) => (t[i] ? usedText(t[i]) : `${names[a]} not known yet`)).join(', ')}`);
 }
 // The small ring under a message bar: the fuller of the two limits of the app in use.
 function drawRing(b, apps) {
@@ -1446,15 +1445,16 @@ function projectView(id) {
   const hide = () => { view.open = false; drawPanel(); (opener?.isConnected ? opener : panelB).focus(); };
 
   const l = log(key, 'Project chat', () => projectWelcome(p, target, c.box), open, p.folder && { id }, { id }, [work.node]);
-  const pick = picker(['claude', 'codex'], { label: 'Who plans the work', auto: true, onchange: () => { api('project.coordinator', { id, ...pick.value() }); c.draw(); } });
+  const pick = picker(providerIds, { label: 'Who plans the work', auto: true, onchange: () => { api('project.coordinator', { id, ...pick.value() }); c.draw(); } });
   const target = projectAgentTarget(id, () => { if (!p.messages.length) l.draw(); });
   let pendingOpen = '';
-  const c = composer({ key, who: 'this project', apps: ['claude', 'codex'], pick, busy, stop, target, sees: () => !!target.team() || modelSees(target.agent() || pick.value()), placeholder: 'What should we work on?',
+  const c = composer({ key, who: 'this project', apps: providerIds, pick, busy, stop, target, sees: () => modelSees(target.agent() || target.team() || pick.value()), placeholder: 'What should we work on?',
     can: () => {
       if (target.missing()) return 'Choose another team, agent or the project planner.';
-      if (target.agent()?.app) return engineWait(target.agent().app);
-      const w = ['claude', 'codex'].map(engineWait);
-      return w.includes('Starting…') ? 'Starting…' : w.includes('') ? '' : w.join('\n');
+      if (target.agent()?.app) return modelWait(target.agent());
+      if (!target.agent() && !target.team() && pick.value().app) return modelWait(pick.value());
+      if (readyProviders().length) return '';
+      return providerIds.some(id => engines[id].status === 'starting') ? 'Checking providers…' : 'Connect a provider in Setup.';
     },
     send: async b => {
       const agentId = target.agent()?.id;
@@ -1615,8 +1615,8 @@ function threadPanel(id, tid, root, back) {
   const key = `t:${tid}`, t = feeds[key], busy = () => t.busy, stop = () => api('thread.stop', { id, tid }), work = workingLine(key);
   const card = el('div.card', { role: 'group', 'aria-label': 'File changes' }), about = el('p.about.meta'), top = el('div'), changes = el('div.changes', { role: 'group', 'aria-label': 'Review' });
   const l = log(key, 'Thread conversation', () => ['Nothing here yet', 'This thread has not started.'], null, feeds[`p:${id}`].folder && { id, tid }, { id, tid }, [okCard(id, tid), card, work.node]);
-  const pick = picker(['claude', 'codex'], { label: 'Model for this thread', onchange: () => c.draw() });
-  const c = composer({ key, who: 'this thread', placeholder: 'Reply in this thread', apps: ['claude', 'codex'], pick, busy, stop, sees: () => modelSees(pick.value()), can: () => (t.state === 'paused' ? 'Choose above whether to start this first.' : engineWait(pick.value().app)), send: b => api('thread.send', { id, tid, ...b, ...pick.value() }) });
+  const pick = picker(providerIds, { label: 'Model for this thread', onchange: () => c.draw() });
+  const c = composer({ key, who: 'this thread', placeholder: 'Reply in this thread', apps: providerIds, pick, busy, stop, sees: () => modelSees(pick.value()), can: () => (t.state === 'paused' ? 'Choose above whether to start this first.' : modelWait(pick.value())), send: b => api('thread.send', { id, tid, ...b, ...pick.value() }) });
   let problem = '', sure = false, was = 0;
   const pending = () => t.changes?.state === 'pending';
 
@@ -1719,7 +1719,7 @@ function threadPanel(id, tid, root, back) {
       c.draw();
     }
     if (e.type === 'tick') c.draw();
-    if (e.key?.startsWith('engine:')) { if (e.fields.models) { pick.draw(t); drawTop(); } c.draw(); }
+    if (e.key?.startsWith('engine:')) { if (e.fields?.models) { pick.draw(); drawTop(); } c.draw(); }
   } };
 }
 
@@ -1843,14 +1843,7 @@ function show(v) {
   if (v.name === 'teams') return teamsPage();
   if (v.name === 'demo') return demoPage();
   if (v.name === 'projects') return projectsPage();
-  const main = document.querySelector('main'), node = el('div.duo'), tabs = el('div.panes', { role: 'group', 'aria-label': 'Show' });
-  // In a narrow window only one of the two fits, and these switch between them.
-  const set = i => { node.dataset.pane = i; [...tabs.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
-  tabs.append(...['Claude', 'Codex'].map((n, i) => el('button', { onclick: () => set(i) }, n)));
-  main.className = '';
-  node.append(tabs, sidePanel('claude'), sidePanel('codex'));
-  main.replaceChildren(node);
-  set(0);
+  return chatsPage();
 }
 /*__FEATURE_SCRIPTS__*/
 function receive(e) {
@@ -1897,7 +1890,7 @@ function receive(e) {
   if (e.type === 'msg' || (!engine && e.type === 'patch' && ['state', 'busy', 'changes', 'threadIds', 'finds'].some(k => k in e.fields))) drawNav();
   if (e.type !== 'delta') for (const c of cards) { if (!c.node.isConnected) cards.delete(c); else if (c.key ? c.key === e.key || e.fields?.models || e.fields?.messages : e.fields?.finds || e.fields?.threadIds || e.fields?.app || e.fields?.state) c.draw(); }
 }
-setInterval(() => { if (engines.claude) { drawLimits(); live.forEach(f => f({ type: 'tick' })); } }, 30000);
+setInterval(() => { if (Object.keys(engines).length) { drawLimits(); live.forEach(f => f({ type: 'tick' })); } }, 30000);
 setInterval(() => live.forEach(f => f({ type: 'second' })), 1000);
 addEventListener('focus', () => live.forEach(f => f({ type: 'focus' })));
 document.querySelector('.shade').addEventListener('click', () => sidebar(false));

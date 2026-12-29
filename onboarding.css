@@ -33,6 +33,46 @@ button.onb-demo:hover:enabled { background: color-mix(in srgb, var(--onb-teal) 1
 .onb-demo-text b { font: 600 16px/1.35 var(--display); color: var(--onb-teal); }
 .onb-play { width: 34px; height: 34px; background: var(--onb-teal); color: var(--bg); border-radius: 50%; flex: none; }
 .onb-play svg { fill: currentColor; }
+.onb-api { margin: 6px 0 23px; }
+.onb-api-head, .onb-api-label, .onb-api-entry, .onb-api-active {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.onb-api-head { flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+.onb-cli-heading, .onb-api-head h2 { font: 600 15px/1.3 var(--display); letter-spacing: -.012em; }
+.onb-cli-heading { margin-bottom: 10px; }
+.onb-api-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+button.onb-api-choice {
+  display: grid; gap: 5px; padding: 13px 16px; text-align: left; border-radius: var(--R);
+  grid-template-columns: minmax(0, 1fr); border-color: var(--line); background: var(--raise);
+}
+.onb-api-choice.gemini { --accent: light-dark(#3765c9, #96baff); }
+.onb-api-choice.grok { --accent: var(--ink); }
+.onb-api-choice.deepseek { --accent: light-dark(#6455bc, #b5a5ff); }
+.onb-api-choice b { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.onb-api-choice b::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 3px; background: var(--accent); }
+button.onb-api-choice[aria-expanded=true] { background: var(--onb-fill); border-color: var(--onb-teal); }
+.onb-api-status { display: flex; align-items: center; gap: 4px; font-size: var(--small); color: var(--soft); margin-left: 16px; }
+.onb-api-status svg { width: 13px; height: 13px; stroke-width: 1.8; }
+.onb-api-choice[data-state=ready] .onb-api-status { color: var(--good); }
+.onb-api-editor {
+  margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px;
+  background: var(--raise); border: 1px solid var(--bar-edge); border-radius: var(--R); font-size: 13px;
+}
+.onb-api-label { flex-wrap: wrap; margin-bottom: 7px; font-weight: 550; }
+.onb-api-link a { color: var(--onb-teal); display: inline-flex; gap: 4px; align-items: center; text-underline-offset: 3px; }
+.onb-api-link svg { width: 14px; height: 14px; transform: rotate(-45deg); }
+.onb-api-entry button { min-height: 37px; }
+.onb-key {
+  flex: 1 1 auto; min-width: 0; min-height: 37px; border: 1px solid var(--control); border-radius: var(--r);
+  padding: 7px 10px; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font);
+}
+.onb-key::-ms-reveal { display: none; }
+.onb-api-error { color: var(--bad); }
+.onb-api-terms { color: var(--soft); font-size: var(--small); line-height: 1.55; }
+.onb-api-active { flex-wrap: wrap; }
+.onb-api-active > .meta { flex-basis: 100%; }
+.onb-api-active > p { flex: 1 1 210px; }
+.onb-api-active p { overflow-wrap: anywhere; font-weight: 550; }
 .onb-providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .onb-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--R); background: var(--raise); }
 .onb-label, .onb-command, .onb-actions, .onb-version { display: flex; align-items: center; gap: 8px; }
@@ -60,6 +100,12 @@ button.onb-demo:hover:enabled { background: color-mix(in srgb, var(--onb-teal) 1
 .onb-warning { display: flex; align-items: flex-start; gap: 7px; font-size: var(--small); color: var(--amber); margin-top: 12px; }
 .onb-warning svg { margin-top: 1px; }
 .onb-actions { flex-wrap: wrap; margin: 18px 0 24px; }
+@media (min-height: 630px) {
+  .onb-actions:has(.primary:not(.onb-check, [hidden])) {
+    position: sticky; bottom: 0; z-index: 1; background: var(--bg);
+    border-top: 1px solid var(--line); padding: 12px 0;
+  }
+}
 .onb-actions button { min-height: 37px; }
 .onb-summary { flex: 1 1 200px; color: var(--soft); font-size: 13px; }
 .onb-privacy { padding-top: 18px; border-top: 1px solid var(--line); font-size: var(--small); line-height: 1.55; color: var(--soft); }
@@ -72,14 +118,24 @@ button.onb-demo:hover:enabled { background: color-mix(in srgb, var(--onb-teal) 1
   .onb-summary { flex-basis: 100%; }
 }
 @container (max-width: 620px) {
+  .onb-api-choices { gap: 7px; }
+  button.onb-api-choice { padding: 11px; }
+  .onb-api-status { margin-left: 0; }
   .onb-providers { grid-template-columns: minmax(0, 1fr); }
   .onb-info { margin-top: 12px; gap: 10px; }
   .onb-content { padding-top: 16px; }
   button.onb-demo { margin: 16px 0; padding: 14px; gap: 12px; }
 }
 @container (max-width: 480px) {
+  .onb-api-choices { grid-template-columns: minmax(0, 1fr); }
+  button.onb-api-choice { grid-template-columns: minmax(0, 1fr) auto; }
+  .onb-api-editor { padding: 12px; }
   .onb-diagram { display: none; }
   .onb-actions button { flex: 1 0 auto; }
+}
+@container (max-width: 370px) {
+  .onb-api-entry { flex-direction: column; align-items: stretch; }
+  .onb-key { width: 100%; }
 }
 @media (forced-colors: active) {
   .onb-badge, .onb-command, .onb-play { border: 1px solid currentColor; }

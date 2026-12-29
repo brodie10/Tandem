@@ -9,6 +9,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 const { Claude, Codex, findTool, killTree } = require('./engines.js');
+const { Cloud } = require('./cloud.js');
+const { NAMES, CLOUD, CLI } = require('./providers.js');
 const { SideChat, Projects, readPhoto } = require('./projects.js');
 const { createWeb } = require('./refs.js');
 const { imageInfo } = require('./files.js');
@@ -23,17 +25,21 @@ const MAX_BODY = 27e6; // a message with six photos of the largest size
 // Read once, so a refresh after an update never mixes a new page with an older running app.
 const asset = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const PAGE = asset('window.html').replaceAll('__NAME__', NAME)
+  .replace('__PROVIDER_NAMES__', () => JSON.stringify(NAMES))
+  .replace('__API_PROVIDERS__', () => JSON.stringify(CLOUD))
   .replace('/*__FEATURE_STYLES__*/', () => ['workspace.css', 'shell.css', 'dashboard.css', 'onboarding.css'].map(asset).join('\n'))
-  .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'team-ui.js', 'dashboard.js', 'demo.js', 'onboarding.js'].map(asset).join('\n'));
+  .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'team-ui.js', 'provider-ui.js', 'dashboard.js', 'demo.js', 'onboarding.js'].map(asset).join('\n'));
 
-function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser } = {}) {
+function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser, cloudFetch } = {}) {
   const token = crypto.randomBytes(32).toString('hex');
   const clients = new Set();
   const app = { name: NAME, tools, web, finding: null, dataDir, workDir: path.join(dataDir, 'empty'), token };
   fs.mkdirSync(app.workDir, { recursive: true });
   app.emit = o => { const line = JSON.stringify(o) + '\n'; for (const c of clients) c.write(line); };
   const engines = app.engines = { claude: new Claude(app), codex: new Codex(app) };
-  const chats = app.chats = { claude: new SideChat(app, 'claude'), codex: new SideChat(app, 'codex') };
+  for (const id of CLOUD) engines[id] = new Cloud(app, id, cloudFetch);
+  const statesOf = items => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.state]));
+  const chats = app.chats = Object.fromEntries(Object.keys(NAMES).map(id => [id, new SideChat(app, id)]));
   const projects = app.projects = new Projects(app);
   const portable = process.env.TANDEM_PORTABLE === '1';
   const updates = app.updates = createUpdater({ dataDir, emit: app.emit, portable });
@@ -72,14 +78,41 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   let checking = null;
   const checkTools = () => (checking ||= (async () => {
     await freshPath();
-    await Promise.all(Object.entries(engines).filter(([, e]) => e.state.status === 'unavailable').map(async ([n, e]) => { tools[n] = find(n); e.patch({ status: 'starting', notice: '', need: '' }); await e.init(); }));
+    await Promise.all(CLI.filter(n => engines[n].state.status === 'unavailable').map(async n => {
+      const e = engines[n];
+      tools[n] = find(n);
+      e.patch({ status: 'starting', notice: '', need: '' });
+      await e.init();
+    }));
   })().finally(() => { checking = null; }));
 
   const side = b => { if (!Object.hasOwn(chats, b.side)) throw Object.assign(new Error('Bad request'), { code: 400 }); return chats[b.side]; };
   const project = b => projects.get(b.id);
   const thread = b => project(b).thread(b.tid);
+  function apiProvider(id) {
+    if (!CLOUD.includes(id)) throw Object.assign(new Error('Choose an API provider from Setup.'), { code: 400 });
+    return engines[id];
+  }
   // Everything the page can ask for. Nothing a model writes can reach these.
   const actions = {
+    'provider.connect': async b => {
+      const engine = apiProvider(b.app);
+      if (engine.state.status !== 'unavailable')
+        throw Object.assign(new Error('Disconnect the current key first.'), { code: 409, reason: 'busy' });
+      const key = b.key;
+      delete b.key;
+      if (typeof key !== 'string' || !key.trim() || key.length > 4096)
+        throw Object.assign(new Error('Enter an API key.'), { code: 400 });
+      await engine.connect(key.trim());
+      return true;
+    },
+    'provider.disconnect': async b => {
+      const engine = apiProvider(b.app);
+      if (engine.state.status === 'unavailable') return true;
+      chats[b.app].detach();
+      await engine.disconnect();
+      return true;
+    },
     'project.review': b => project(b).review(b),
     'agents.save': b => app.agents.save(b), 'agents.remove': b => app.agents.remove(b),
     'updates.check': () => updates.check(), 'updates.settings': b => updates.setAuto(b), 'updates.download': b => updates.download(b),
@@ -128,10 +161,10 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
       return reply(200, PAGE.replaceAll('__NONCE__', nonce).replace('__THEME__', theme), 'text/html', { 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; img-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` });
     }
     if (req.method === 'GET' && url.pathname === '/events') {
-      const feeds = { claude: chats.claude.state, codex: chats.codex.state };
+      const feeds = statesOf(chats);
       for (const p of projects.all.values()) { feeds[p.key] = p.state; for (const t of p.threads.values()) feeds[t.key] = t.state; }
       res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' });
-      res.write(JSON.stringify({ type: 'state', engines: { claude: engines.claude.state, codex: engines.codex.state },
+      res.write(JSON.stringify({ type: 'state', engines: statesOf(engines),
         feeds, agents: app.agents.list(), teams, updates: updates.state, look, node: process.versions.node, portable }) + '\n');
       clients.add(res);
       clearTimeout(idle);

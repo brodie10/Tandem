@@ -12,8 +12,8 @@ const dist = path.join(root, 'dist');
 const compiler = path.join(process.env.SystemRoot || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const assets = ['name.txt', 'version.txt', 'window.html', 'server.js', 'engines.js', 'files.js',
-  'agents.js', 'updates.js', 'workspace.js', 'workspace.css', 'dashboard.js', 'dashboard.css',
-  'teams.js', 'team-ui.js', 'onboarding.js', 'onboarding.css', 'demo.js', 'shell.css',
+  'agents.js', 'updates.js', 'providers.js', 'cloud.js', 'workspace.js', 'workspace.css', 'dashboard.js', 'dashboard.css',
+  'teams.js', 'team-ui.js', 'provider-ui.js', 'onboarding.js', 'onboarding.css', 'demo.js', 'shell.css',
   'plain.js', 'projects.js', 'refs.js', 'sprites.js', 'LICENSE'];
 
 async function nodeLicense() {

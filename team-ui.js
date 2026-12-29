@@ -21,10 +21,10 @@ function teamsPage() {
   const availability = el('div.team-availability');
   const refresh = () => {
     const count = readyProviders().length;
-    availability.replaceChildren(icon(count ? 'did' : 'gear'), el('span', {}, count === 2
-      ? 'Both providers are connected. A separate reviewer checks the result.'
+    availability.replaceChildren(icon(count ? 'did' : 'gear'), el('span', {}, count > 1
+      ? count + ' providers connected. A separate reviewer checks the result.'
       : count ? 'One provider connected. Each specialist and reviewer gets a separate session.'
-      : 'Connect Claude Code or Codex to run a team.'));
+      : 'Connect a provider in Setup to run a team.'));
     if (!count) availability.append(el('button.link', { onclick: () => show({ name: 'setup' }) }, 'Open setup'));
   };
   main.className = '';
@@ -55,7 +55,7 @@ function showTeam(team, currentProject) {
     el('span', {}, i === 2 ? icon('peer') : String(i + 1)),
     el('div', {}, el('b', {}, a.name), el('p.meta', {}, a.role))));
   const body = el('div.profile-body', {}, el('div.team-explainer', {}, ...roles),
-    el('p.meta', {}, 'This uses three AI sessions and can use both connected providers. The reviewer receives the task, replies and available text changes. Only you can apply edits.'),
+    el('p.meta', {}, 'This uses three AI sessions and may involve multiple connected providers. The reviewer receives the task, replies and available text changes. Only you can apply edits.'),
     !currentProject && el('label', {}, 'Project', picker));
   const go = el('button.primary', { onclick: () => {
     dialog.close();
@@ -87,7 +87,7 @@ function projectWelcome(p, target, box) {
   return el('div.empty.project-welcome', {},
     team ? teamIcon(team) : icon(agent ? 'agents' : 'teams'),
     el('h2', {}, team?.name || agent?.name || 'What should we work on?'), el('p', {}, info), suggestions,
-    team && el('p.meta', {}, 'Uses three AI sessions. Both connected providers may participate.'),
+    team && el('p.meta', {}, 'Uses three AI sessions. Any connected provider may participate.'),
     !readyProviders().length && el('button.link', { onclick: () => show({ name: 'setup' }) }, 'Connect a provider'));
 }
 
@@ -95,7 +95,7 @@ function requestPeerReview(id, tid) {
   const t = feeds['t:' + tid];
   if (!t || t.isReview) return;
   const ready = readyProviders();
-  const warning = ready.map(a => engines[a].keyWarning).filter(Boolean).join('\n');
+  const warning = billingNotice(ready);
   const ack = el('input', { type: 'checkbox', onchange: () => { start.disabled = !ack.checked; } });
   const error = el('p.bad', { role: 'alert' });
   const start = el('button.primary', { disabled: !!warning, onclick: async () => {
@@ -110,7 +110,7 @@ function requestPeerReview(id, tid) {
   const dialog = teamDialog('Request peer review',
     el('div.profile-body', {}, el('b', {}, t.title),
       el('p', {}, 'A separate read-only session will inspect the latest request, answer and available text changes. You decide what to apply.'),
-      el('p.meta', {}, ready.length > 1 ? 'Tandem prefers the other connected provider. This uses your account limits.'
+      el('p.meta', {}, ready.length > 1 ? 'Tandem prefers a different connected provider. This uses your account limits.'
         : ready.length ? names[ready[0]] + ' will review in a fresh session using your account limits.' : 'Connect a provider to request a review.'),
       warning && el('label.review-key', {}, ack, el('span', {}, warning, ' I understand the potential cost.')), error),
     el('footer', {}, el('span.status'), el('button', { onclick: () => dialog.close() }, 'Cancel'), start));
