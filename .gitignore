@@ -1,0 +1,16 @@
+/build/
+/dist/
+node_modules/
+*.exe
+*.zip
+*.log
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vs/
+.vscode/

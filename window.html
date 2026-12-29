@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="__THEME__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f0ede8">
+<title>__NAME__</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAg0lEQVR42mNgGAWjYBSMglEwFIGXm8N/YvCAWk6RA3Z6av3HhmEOIKRfPDnvPzZMkeUwTMgBuCwnyhGELEcOCXIsx+sIYi3H5QhiLcfqCFItR3cEqZZjOIIYH5LqAGJCaNQBg9sBdE2EA54NB0VBRKwjyK0HqFIfEFuZUWT5KBgF9AYAnutjkEHtHY0AAAAASUVORK5CYII=">
+<style nonce="__NONCE__">
+  /* Every colour, size and typeface is set here, once. */
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fdfdfd, #191919);
+    --side: light-dark(#f6f6f6, #1f1f1f);
+    --raise: light-dark(#ffffff, #202020);
+    --mute: light-dark(#f4f4f4, #202020);
+    --hover: light-dark(#ececec, #2c2c2c);
+    --picked: light-dark(#e2e2e2, #404040);
+    --bubble: light-dark(#f0f0f0, #252525);
+    --bar: light-dark(#ffffff, #303030);
+    --bar-edge: light-dark(#d4d4d4, #414141);
+    --pop: light-dark(#ffffff, #2a2a2a);
+    --ink: light-dark(#1c1c1c, #efefef);
+    --soft: light-dark(#666666, #a3a3a3);
+    --line: light-dark(#e4e4e4, #303030);
+    --control: light-dark(#8a8a8a, #7e7e7e);
+    --main: light-dark(#262626, #efefef);
+    --on-main: light-dark(#ffffff, #1c1c1c);
+    --focus: light-dark(#1f63b5, #7ab0f0);
+    --link: light-dark(#1f63b5, #7ab0f0);
+    --coral: light-dark(#b9492a, #e58a6b);
+    --good: light-dark(#23683a, #8bcf9f);
+    --amber: light-dark(#7d4b00, #ecc079);
+    --bad: light-dark(#a2281f, #f6a097);
+    --bad-bg: light-dark(#fbeae7, #3b2320);
+    --warn-bg: light-dark(#faf1de, #322a1b);
+    --add: light-dark(#e0f1e4, #1b3524);
+    --del: light-dark(#fbe5e1, #43251f);
+    --claude: light-dark(#a3472a, #e59d80);
+    --codex: light-dark(#17636e, #7cc8d3);
+    --accent: var(--soft);
+    --shadow: 0 6px 28px light-dark(rgb(0 0 0 / .14), rgb(0 0 0 / .5));
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+    --text: 15px/21px;
+    --size: 14px;
+    --small: 12.5px;
+    --side-w: 290px;
+    --top: 44px;
+    --column: 820px;
+    --compose: 870px;
+    --panel: 43.4%;
+    --r: 8px;
+    --R: 12px;
+    --quick: .14s ease-out;
+  }
+  :root[data-theme=light] { color-scheme: light; }
+  :root[data-theme=dark] { color-scheme: dark; }
+  .claude { --accent: var(--claude); }
+  .codex { --accent: var(--codex); }
+
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: light-dark(#c4c4c4, #4b4b4b) transparent; }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--bg); color: var(--ink); font: var(--size)/1.45 var(--font); }
+  h1, h2, h3, p, ul { margin: 0; }
+  h1, h2 { font: 400 14px/1.4 var(--font); overflow-wrap: anywhere; }
+  ul { padding: 0; list-style: none; }
+  [hidden] { display: none !important; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+  .meta { color: var(--soft); font-size: var(--small); overflow-wrap: anywhere; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* controls */
+  button, select, textarea, input[type=text] { font: inherit; color: var(--ink); background: var(--raise); border: 1px solid var(--control); border-radius: var(--r); }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 13px; border-color: var(--bar-edge); cursor: pointer; }
+  button, select, .box { transition: background-color var(--quick), border-color var(--quick), color var(--quick), opacity var(--quick); }
+  button:hover:enabled { background: var(--hover); }
+  button.primary { background: var(--main); border-color: var(--main); color: var(--on-main); }
+  button.primary:hover:enabled { background: color-mix(in oklab, var(--main) 84%, var(--bg)); }
+  button.quiet { background: none; border-color: transparent; color: var(--soft); }
+  button.quiet:hover:enabled, button.quiet[aria-expanded=true] { color: var(--ink); background: var(--hover); }
+  button.danger { color: var(--bad); }
+  button.icon { width: 28px; min-height: 28px; padding: 0; flex: none; }
+  button.link { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 2px; background: none; text-align: left; overflow-wrap: anywhere; }
+  button.link:hover:enabled { background: none; text-decoration: underline; text-underline-offset: 3px; }
+  button:disabled, select:disabled { opacity: .5; cursor: default; }
+  textarea, input[type=text] { display: block; width: 100%; padding: 8px 11px; }
+  textarea { resize: vertical; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  select { appearance: none; max-width: 100%; min-height: 32px; padding: 2px 26px 2px 10px; text-overflow: ellipsis; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4.5 6.5L8 10l3.5-3.5'/%3E%3C/svg%3E") right 7px center / 14px no-repeat; }
+  select:hover:enabled { background-color: var(--hover); }
+  option, optgroup { background: var(--pop); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .panel:focus-visible, .log:focus-visible, .form:focus-visible { outline-offset: -3px; }
+  input[type=checkbox] { accent-color: var(--focus); }
+
+  /* which app: always a small mark and the name */
+  .app { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .app::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); forced-color-adjust: none; }
+
+  /* state: always a sign and a word */
+  .state { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--soft); font-size: var(--small); white-space: nowrap; }
+  .state svg { width: 13px; height: 13px; }
+  .state.failed { color: var(--bad); }
+  .state:is(.paused, .review) { color: var(--amber); }
+  .state:is(.paused, .review)::before, .mark { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--amber); }
+  .mark.new { background: var(--focus); }
+  .dots { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--coral); animation: dot 1.2s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .16s; }
+  .dots i:nth-child(3) { animation-delay: .32s; }
+  @keyframes dot { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; transform: translateY(-2px); } }
+
+  /* small windows that open from a button */
+  .pop { position: fixed; inset: auto; margin: 0; width: max-content; min-width: 190px; max-width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 5px; border: 1px solid var(--bar-edge); border-radius: var(--R); background: var(--pop); color: var(--ink); box-shadow: var(--shadow); }
+  .pop > button { width: 100%; justify-content: flex-start; min-height: 32px; padding: 4px 10px; border-color: transparent; background: none; text-align: left; }
+  .pop > button:hover:enabled { background: var(--picked); }
+  .pop > :is(p, .fields, .limits, h3) { margin: 0; padding: 6px 10px; }
+  .pop h3 { font: 400 var(--small)/1.5 var(--font); color: var(--soft); }
+  .fields { display: grid; gap: 10px; width: 270px; }
+  .fields label { display: grid; gap: 4px; color: var(--soft); font-size: var(--small); }
+  .fields select { width: 100%; color: var(--ink); font-size: 14px; }
+
+  /* limits */
+  .limits { width: 290px; max-width: 100%; display: grid; gap: 14px; }
+  .limits .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .meter { display: grid; grid-template-columns: 48px 1fr 66px; align-items: center; column-gap: 8px; font-size: var(--small); }
+  .meter > b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .meter .meta { grid-column: 2 / -1; font-size: 12px; line-height: 1.35; margin-bottom: 4px; }
+  .bar { height: 5px; border-radius: 3px; background: var(--picked); overflow: hidden; }
+  .bar.unknown { background: repeating-linear-gradient(135deg, var(--control) 0 1px, transparent 1px 5px); }
+  .fill { height: 100%; border-radius: 3px; background: var(--accent); forced-color-adjust: none; }
+  .meter.high .fill { background: var(--bad); }
+  .meter.high > b { color: var(--bad); }
+  .theme, .panes { display: flex; gap: 2px; padding: 3px; border-radius: var(--r); background: var(--hover); }
+  .pop .theme { margin: 0 5px 8px; }
+  .theme button, .panes button { flex: 1; min-height: 26px; padding: 0 10px; border-color: transparent; background: none; font-size: var(--small); color: var(--soft); border-radius: 6px; }
+  .theme button[aria-pressed=true], .panes button[aria-pressed=true] { background: var(--raise); border-color: var(--bar-edge); color: var(--ink); }
+  .pop .theme button[aria-pressed=true] { background: var(--picked); }
+
+  /* sidebar */
+  aside { width: calc(var(--side-w) + 1px); display: flex; flex-direction: column; min-height: 0; background: var(--side); border-right: 1px solid var(--line); }
+  .brand { flex: none; display: flex; align-items: center; gap: 10px; height: var(--top); padding: 0 8px 0 18px; }
+  .brand > span { flex: 1; white-space: nowrap; }
+  .brand i { position: relative; width: 16px; height: 12px; flex: none; }
+  .brand i::before, .brand i::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; }
+  .brand i::before { left: 0; top: 0; background: var(--claude); }
+  .brand i::after { right: 0; bottom: 0; background: var(--codex); }
+  nav { flex: 1; min-height: 64px; overflow-y: auto; padding: 0 8px 12px; }
+  nav .row { position: relative; display: flex; margin-bottom: 2px; border-radius: var(--r); }
+  nav .row > button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: 10px; padding: 4px 10px; border-color: transparent; background: none; text-align: left; }
+  nav .row > button:first-child > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .row:hover { background: var(--hover); }
+  nav .row.now { background: var(--picked); }
+  nav .row > .icon { margin: 2px 3px 2px 0; opacity: 0; }
+  nav .row:is(:hover, .now, :focus-within) > .icon, nav .row > .icon[aria-expanded=true] { opacity: 1; }
+  nav .row.now > .icon { color: var(--ink); }
+  nav .thread > button:first-child { gap: 8px; }
+  nav .fold { min-height: 28px; margin: 14px 0 2px; padding: 2px 10px; border-color: transparent; background: none; color: var(--soft); font-size: var(--small); }
+  nav .fold svg { width: 12px; height: 12px; transition: transform var(--quick); }
+  nav .fold[aria-expanded=true] svg { transform: rotate(90deg); }
+  .badge { min-width: 18px; padding: 0 5px; border-radius: 99px; color: var(--amber); font-size: 12px; text-align: center; }
+  .hue0 { color: light-dark(#b9492a, #e58a6b) !important; } .hue1 { color: light-dark(#17636e, #7cc8d3) !important; } .hue2 { color: light-dark(#5b4bb0, #b3a6f5) !important; }
+  .hue3 { color: light-dark(#2b7040, #8bcf9f) !important; } .hue4 { color: light-dark(#8a5a00, #e6bd72) !important; } .hue5 { color: light-dark(#a03268, #ec9dc0) !important; }
+  .foot-side { flex: none; display: flex; align-items: center; gap: 4px; height: 45px; padding: 0 8px; border-top: 1px solid var(--line); }
+  .foot-side .grow { flex: 1; justify-content: flex-start; gap: 10px; padding: 4px 10px; color: var(--ink); }
+  .foot-side .use { gap: 10px; padding: 4px 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .shade { display: none; }
+  .menu { display: none; }
+  @media (min-width: 901px) { .tucked aside { display: none; } .tucked .menu { display: inline-flex; } }
+
+  /* main area: the chat, and beside it whatever is open */
+  main { min-width: 0; min-height: 0; container-type: inline-size; }
+  main.loading { display: grid; place-content: center; color: var(--soft); }
+  main.loading p { display: flex; gap: 8px; align-items: center; }
+  section { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .split { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  .split:not(.open) > :is(.grip, .panel) { display: none; }
+  .split.open { grid-template-columns: minmax(340px, 1fr) 1px clamp(320px, var(--panel), calc(100% - 341px)); }
+  .split.open.full { grid-template-columns: minmax(0, 1fr); }
+  .split.full.open > :is(.chat, .grip) { display: none; }
+  .grip { position: relative; background: var(--line); }
+  .grip::before { content: ""; position: absolute; z-index: 1; inset: 0 -4px; cursor: col-resize; touch-action: none; }
+  .grip::after { content: ""; position: absolute; inset: 0 -1px; background: var(--control); opacity: 0; transition: opacity var(--quick); }
+  .grip:is(:hover, :focus-visible, .on)::after { opacity: 1; }
+  .grip:focus-visible { outline: none; }
+  .bar-top { flex: none; display: flex; align-items: center; gap: 4px; height: var(--top); padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); }
+  .bar-top > .name { flex: 0 1 auto; display: flex; align-items: center; gap: 9px; min-width: 0; margin-right: 2px; }
+  .bar-top :is(h1, h2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .push { margin-left: auto; }
+  .tabs { display: flex; gap: 4px; margin-left: -8px; }
+  .tabs button { min-height: 28px; padding: 0 11px; border-color: transparent; background: none; color: var(--soft); }
+  .tabs button[aria-pressed=true] { background: var(--hover); border-color: var(--bar-edge); color: var(--ink); }
+  .crumb { flex: none; display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 10px; color: var(--soft); }
+  .crumb h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb .state { margin-left: 6px; }
+  .back { display: none; }
+  .duo { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .duo > section { grid-row: 2; }
+  .duo > section + section { border-left: 1px solid var(--line); }
+  .duo > .panes { display: none; }
+
+  /* conversations */
+  .log { flex: 1 1 0; min-height: 48px; overflow-y: auto; padding: 24px 20px 20px; }
+  .col { max-width: var(--column); margin-inline: auto; }
+  .msg { position: relative; margin-bottom: 29px; font: var(--text) var(--font); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg > .app { display: flex; margin-bottom: 4px; color: var(--soft); font-size: var(--small); }
+  .msg.user { display: flex; flex-direction: column; align-items: flex-end; }
+  .msg.user > .body { max-width: min(85%, 640px); padding: 9px 15px; border-radius: var(--R); background: var(--bubble); }
+  .under { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; color: var(--soft); font-size: 12px; line-height: 16px; }
+  .under .link:hover { color: var(--ink); }
+  .acts { position: absolute; top: 100%; left: -6px; display: flex; align-items: center; gap: 2px 8px; height: 25px; color: var(--soft); font-size: 12px; opacity: 0; transition: opacity var(--quick); white-space: nowrap; }
+  .msg.user .acts { left: auto; right: 0; }
+  .acts button { min-height: 22px; padding: 0 6px; gap: 5px; font-size: 12px; }
+  .acts svg { width: 13px; height: 13px; }
+  .msg:hover > .acts, .acts:focus-within { opacity: 1; }
+  @media (hover: none) { .acts { opacity: 1; } }
+  .msg.note { margin-bottom: 10px; color: var(--soft); font: 13px/19px var(--font); }
+  .msg.note + .msg:not(.note) { margin-top: 20px; }
+  .tline { display: flex; align-items: center; gap: 7px; min-height: 26px; color: var(--soft); font: 14px/20px var(--font); white-space: normal; }
+  .tline::before { content: ""; flex: none; align-self: flex-start; width: 13px; height: 14px; margin-left: 5px; border: solid var(--control); border-width: 0 0 1px 1px; border-radius: 0 0 0 7px; }
+  .tline svg { width: 14px; height: 14px; }
+  .tline .link { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tline .link:hover { color: var(--ink); }
+  .tline .at { font-size: 12px; opacity: 0; transition: opacity var(--quick); white-space: nowrap; }
+  .msg:hover .at { opacity: 1; }
+  .msg.started { margin-bottom: 2px; }
+  .msg.started + .msg:not(.started) { margin-top: 27px; }
+  .msg.assistant:has(+ .started) { margin-bottom: 14px; }
+  .msg.thread .tline { margin-bottom: 6px; }
+  .msg.thread .go { margin-top: 10px; }
+  .new { display: flex; align-items: center; gap: 12px; margin: 4px 0 26px; color: var(--coral); font-size: 12.5px; }
+  .new::before, .new::after { content: ""; flex: 1; height: 5px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='5'%3E%3Cpath d='M0 2.5q3.5-4 7 0t7 0' fill='none' stroke='%23000'/%3E%3C/svg%3E") repeat-x left center / 14px 5px; }
+  .msg.error > .body { padding: 10px 15px; border-radius: var(--R); background: var(--bad-bg); font-size: 14px; }
+  .msg.error b { display: flex; align-items: center; gap: 6px; color: var(--bad); font-weight: 600; }
+  .msg.summary > .body { border-radius: var(--R); background: var(--mute); font-size: 14px; }
+  .msg.summary summary { padding: 10px 15px; }
+  .msg.summary summary b { font-weight: 400; }
+  .msg.summary div div { padding: 0 15px 12px; }
+  .msg pre { margin: 11px 0; padding: 11px 14px; overflow-x: auto; white-space: pre; background: var(--code, var(--mute)); border-radius: var(--r); font: 13px/19px var(--mono); }
+  .msg code { padding: 1.5px 5px; background: light-dark(#eeeeee, #2c2c2c); border-radius: 5px; font: .87em var(--mono); }
+  .user code { background: var(--picked); }
+  .msg b { font-weight: 600; }
+  .msg :is(h3, h4, h5, h6) { margin: 20px 0 6px; font: 600 15px/21px var(--display); }
+  .msg h3 { font-size: 18px; line-height: 24px; }
+  .msg h4 { font-size: 16px; }
+  .msg .body > :first-child { margin-top: 0; }
+  .msg p + p { margin-top: 11px; }
+  .msg :is(ul, ol) { margin: 9px 0; padding-left: 22px; list-style: disc; }
+  .msg ol { list-style: decimal; }
+  .msg li + li { margin-top: 5px; }
+  .msg blockquote { margin: 11px 0; padding-left: 14px; border-left: 2px solid var(--line); color: var(--soft); }
+  .msg hr { margin: 20px 0; border: 0; border-top: 1px solid var(--line); }
+  .msg a { color: var(--link); text-decoration: none; }
+  .msg a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .msg .table { width: fit-content; max-width: 100%; margin: 12px 0; overflow-x: auto; }
+  .msg table { border-collapse: collapse; font-size: 14px; line-height: 20px; white-space: normal; overflow-wrap: normal; }
+  .msg :is(th, td) { min-width: 56px; max-width: 340px; padding: 7px 18px 7px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .msg th { border-top: 0; font-weight: 600; white-space: nowrap; }
+  .msg td code { white-space: nowrap; }
+  .msg table .center { text-align: center; }
+  .msg table .right { text-align: right; font-variant-numeric: tabular-nums; }
+  .absent { margin: 8px 0 10px; font: var(--small)/1.5 var(--font); color: var(--soft); white-space: normal; }
+  .absent summary { width: fit-content; }
+  .absent .link { font-size: var(--small); color: var(--link); }
+  .empty { margin: auto; padding: 24px; max-width: 48ch; color: var(--soft); text-align: center; white-space: pre-line; }
+  .empty b { display: block; margin-bottom: 6px; color: var(--ink); font: 400 21px/1.35 var(--display); }
+  .log:has(.list > .empty) { display: flex; flex-direction: column; }
+  .log:has(.list > .empty) .list { margin: auto; }
+
+  /* cards: steps, changes, questions, references */
+  .steps { margin: 0 0 24px; padding: 9px 15px; border-radius: var(--R); background: var(--mute); }
+  .steps .msg { display: flex; gap: 10px; margin: 0; padding: 4px 0; font: 14px/20px var(--font); color: var(--soft); }
+  .steps .msg svg { margin-top: 2px; }
+  .steps .msg .body { min-width: 0; }
+  .steps .msg.doing { color: var(--ink); }
+  .steps .msg.doing svg { color: var(--coral); }
+  .steps .more { margin-top: 2px; color: var(--soft); font-size: 13px; }
+  .steps:not(.all) .msg:not(:nth-last-of-type(-n + 3)) { display: none; }
+  .card, .msg.ask > .body, .found { padding: 13px 15px; border-radius: var(--R); background: var(--mute); font: 14px/20px var(--font); white-space: normal; }
+  .tail > * { margin-bottom: 14px; }
+  .card .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .card .line > b { flex: 1 1 auto; min-width: 0; font-weight: 400; }
+  .card ul { margin-top: 6px; }
+  .card li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12.5px/21px var(--mono); color: var(--soft); }
+  .card p { margin-top: 6px; white-space: pre-line; color: var(--soft); }
+  .card p.bad { color: var(--bad); }
+  .doing-now { display: flex; align-items: center; gap: 9px; color: var(--soft); font-size: 13.5px; }
+
+  /* message bar */
+  .compose { flex: none; padding: 0 20px 9px; }
+  .compose > * { max-width: var(--compose); margin-inline: auto; }
+  .box { position: relative; border: 1px solid var(--bar-edge); border-radius: 13px; background: var(--bar); }
+  .box:focus-within { border-color: var(--control); }
+  .box.drop { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus); }
+  .box .row { display: flex; align-items: flex-end; padding: 0 6px; }
+  .box textarea { flex: 1; min-width: 0; min-height: 42px; max-height: 38vh; padding: 10px 6px 11px; border: 0; background: none; resize: none; field-sizing: content; font: var(--text) var(--font); outline: none; }
+  .box .icon { width: 32px; min-height: 32px; margin-bottom: 5px; border-radius: 50%; }
+  .box .icon svg { width: 18px; height: 18px; }
+  .below { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-height: 30px; padding: 2px 4px 0 14px; }
+  .status { flex: 1; min-width: 0; color: var(--soft); font-size: var(--small); white-space: pre-line; overflow-wrap: anywhere; }
+  .status svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 5px; }
+  .using { min-width: 0; min-height: 24px; padding: 0 7px; gap: 7px; font-size: var(--small); color: var(--ink); white-space: nowrap; }
+  .using i { font-style: normal; color: var(--soft); }
+  .ring { width: 24px; min-height: 24px; padding: 0; }
+  .ring svg { width: 15px; height: 15px; stroke-width: 2.2; }
+  .ring .track { stroke: var(--picked); }
+  .ring .used { stroke: var(--soft); stroke-linecap: butt; }
+  .ring.high .used { stroke: var(--coral); }
+  .notice { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; padding: 5px 6px 5px 14px; border-radius: var(--R); background: var(--mute); font-size: 13px; }
+  .notice span { flex: 1; min-width: 0; }
+  .notice svg { color: var(--coral); }
+  .notice .icon svg { color: inherit; width: 13px; height: 13px; }
+  .bad { color: var(--bad); }
+  .warn { margin-bottom: 8px; padding: 12px 15px; border-radius: var(--R); background: var(--warn-bg); white-space: pre-line; }
+  .warn label { display: block; margin-top: 6px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 11px; }
+
+  /* threads and context */
+  .form { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 24px; }
+  .form h3 { margin: 18px 0 4px; font: 400 var(--small)/1.5 var(--font); color: var(--soft); }
+  .form h3:first-child { margin-top: 10px; }
+  .trow { width: calc(100% + 20px); margin: 0 -10px 2px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; padding: 8px 10px; border-color: transparent; background: none; text-align: left; white-space: nowrap; }
+  .trow > * { overflow: hidden; text-overflow: ellipsis; }
+  .trow :is(.last, .who, .when) { color: var(--soft); font-size: var(--small); }
+  .trow .when, .trow .state { justify-self: end; }
+  .trow .who { grid-column: 1 / -1; }
+  .links { margin: 6px -10px 0; }
+  .links button { width: 100%; justify-content: flex-start; gap: 11px; min-height: 38px; padding: 4px 10px; border-color: transparent; background: none; text-align: left; }
+  .links svg { color: var(--soft); }
+  .links .state, .links .meta { margin-left: auto; }
+  .files-of { margin-bottom: 14px; }
+  .files-of li button { width: 100%; justify-content: flex-start; min-height: 28px; padding: 2px 8px; border-color: transparent; background: none; font: 13px/1.5 var(--mono); text-align: left; }
+  .files-of li button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .files-of .line { display: flex; align-items: center; gap: 10px; margin: 8px 0 3px; }
+  .files-of .line .link { flex: 1; min-width: 0; }
+
+  /* the review of a thread's changes */
+  .changes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .changes .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 12px; }
+  .changes > .bad { flex: none; max-height: 40%; overflow-y: auto; margin: 0 20px 8px; padding: 10px 14px; border-radius: var(--r); background: var(--bad-bg); font-size: 13px; white-space: pre-line; }
+  .changes .actions { flex: none; margin: 0; padding: 10px 20px 14px; }
+  .changes details { margin-top: 8px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .changes summary { padding: 8px 12px; font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+  .kind { margin-left: 8px; font: 12px/1.5 var(--font); color: var(--soft); }
+  .kind.added { color: var(--good); }
+  .kind.deleted { color: var(--bad); }
+  summary { cursor: pointer; border-radius: var(--r); }
+  summary::marker { color: var(--soft); }
+  .diff { padding: 6px 0; border-top: 1px solid var(--line); overflow-x: auto; font: 13px/1.5 var(--mono); }
+  .diff div { width: max-content; min-width: 100%; padding: 0 12px 0 9px; border-left: 3px solid transparent; white-space: pre; }
+  .diff .add { background: var(--add); border-color: var(--good); }
+  .diff .del { background: var(--del); border-color: var(--bad); }
+  .diff .gap { color: var(--soft); }
+
+  /* pages: new project, all projects, search */
+  .page { height: 100%; overflow-y: auto; }
+  .page > div { width: 100%; max-width: 640px; margin: 0 auto; padding: 32px 24px; }
+  .page h1 { font: 400 24px/1.3 var(--display); }
+  .page .line { display: flex; gap: 8px; }
+  .page label { display: block; margin: 20px 0 6px; }
+  .page p { margin-top: 6px; color: var(--soft); font-size: 13px; }
+  .page .foot { padding: 0; margin-top: 24px; }
+  .prow { display: flex; align-items: center; gap: 4px; margin: 0 -10px; }
+  .prow > button:first-child { flex: 1; min-width: 0; justify-content: flex-start; gap: 11px; min-height: 48px; padding: 6px 10px; border-color: transparent; background: none; text-align: left; }
+  .prow > button > span { min-width: 0; }
+  .search { width: min(620px, calc(100vw - 32px)); margin-top: 12vh; }
+  .search[open] { display: flex; flex-direction: column; }
+  .search > div { min-height: 60px; overflow-y: auto; padding: 0 6px 8px; }
+  .search input { flex: none; padding: 14px 18px; border: 0; background: none; outline: none; font-size: 16px; }
+  .search button { width: 100%; justify-content: flex-start; gap: 11px; border-color: transparent; background: none; text-align: left; }
+  .search button > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search button .meta { margin-left: auto; white-space: nowrap; }
+  .search .none { padding: 8px 14px; }
+
+  /* pictures: a checkerboard shows through where they are transparent */
+  .pics { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin: 10px 0; font: var(--size)/1.5 var(--font); }
+  .thumb { flex-direction: column; gap: 0; width: 128px; min-height: 0; padding: 0; border-color: var(--line); overflow: hidden; }
+  .thumb:disabled { opacity: 1; }
+  .view { position: relative; display: grid; place-items: center; width: 100%; height: 96px; overflow: hidden; background: var(--raise) repeating-conic-gradient(light-dark(#eeebe6, #3a3632) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
+  .view > :is(img, canvas) { max-width: 100%; max-height: 100%; }
+  .view > .note { padding: 6px 8px; background: var(--raise); font-size: 12px; line-height: 1.35; color: var(--soft); white-space: normal; text-align: center; }
+  .cap { width: 100%; padding: 3px 8px 4px; font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); }
+  .pair .closer { grid-column: 1 / -1; }
+  .pair h3 { margin-bottom: 4px; font-size: 12px; font-weight: 400; color: var(--soft); }
+  .pair .thumb { width: 100%; }
+  .pair .view { height: 150px; }
+  .pair .meta { margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+  .setup { display: grid; gap: 12px; margin: 18px 0; }
+  .setup > div { padding: 14px 16px; border-radius: var(--R); background: var(--mute); }
+  .setup .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .setup h2 { flex: 1; font: 600 15px/1.5 var(--font); }
+  .setup p { margin: 8px 0 0; }
+  .setup .cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .setup .cmd code { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--r); background: var(--bg); font: 13px/1.5 var(--mono); overflow-wrap: anywhere; user-select: all; }
+  .setup a { color: var(--link); }
+  .grid .thumb { width: 100%; }
+  .grid .view { height: 112px; }
+  .form .find { margin: 4px 0 12px; display: flex; align-items: center; gap: 12px; }
+  .form .find .meta { flex: none; }
+
+  /* reference pictures */
+  .found + .found { margin-top: 12px; }
+  .msg.ask ul { margin: 6px 0 0; }
+  .found .line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  .found .line b { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .found .subject { margin-top: 14px; }
+  .found .subject h3 { margin: 0 0 6px; font: 600 14px/1.4 var(--display); color: var(--ink); }
+  .found .more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ref .why { margin: 4px 0 0; font-size: 13px; }
+  .found p { margin: 0; }
+  .found .line button, .found .more button, .found .to button, .ref button:not(.thumb) { min-height: 30px; padding: 2px 11px; font-size: 13px; }
+  .refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px 10px; }
+  .ref { display: flex; flex-direction: column; min-width: 0; max-width: 440px; font-size: 12.5px; line-height: 1.45; }
+  .ref .thumb { width: 100%; }
+  .ref .view { height: 240px; }
+  .ref .name { margin-top: 5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .ref .site { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .found a { color: inherit; text-underline-offset: 3px; }
+  .ref .choose { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 7px; }
+  .ref .choose > * { flex: 1; }
+  .ref.kept .thumb { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+  .ref .keep { border-color: var(--good); color: var(--good); font-weight: 600; }
+  .found .to { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .found .to label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; min-width: 0; }
+  .found .to .meta { flex: 1 1 200px; margin: 0; }
+
+  /* photos you send */
+  .adding { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; max-height: 176px; overflow-y: auto; }
+  .adding > div { position: relative; }
+  .adding .view { width: 72px; height: 72px; border: 1px solid var(--line); border-radius: var(--r); }
+  .adding button { position: absolute; top: 2px; right: 2px; min-height: 24px; width: 24px; padding: 0; border-radius: 50%; }
+  .adding button svg { width: 12px; height: 12px; }
+  .sent { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+  .sent > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .sent .link, .sent .meta { font: 12px/1.5 var(--font); }
+
+  dialog { max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: var(--R); background: var(--bg); color: var(--ink); overflow: hidden; }
+  dialog::backdrop { background: rgb(0 0 0 / .55); }
+  dialog .view { width: auto; height: auto; min-width: 280px; min-height: 160px; }
+  dialog .view > :is(img, canvas) { max-width: none; max-height: none; }
+  /* a drawn picture, up close */
+  .sprite { width: min(980px, calc(100vw - 32px)); }
+  .sprite[open] { display: flex; flex-direction: column; }
+  .sprite .stage { flex: 1 1 auto; min-height: 120px; height: 52vh; display: grid; place-content: safe center; overflow: auto; padding: 16px; }
+  .sprite .stage canvas { display: block; image-rendering: pixelated; }
+  .sprite .stage.light { background: #f4f4f4; color: #222; }
+  .sprite .stage.dark { background: #17181b; color: #ddd; }
+  .sprite .stage.checker { background: repeating-conic-gradient(var(--mute) 0 25%, var(--hover) 0 50%) 0 0 / 16px 16px; }
+  .sprite .tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px 0; font-size: 13px; }
+  .sprite .tools > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .sprite .tools label { display: flex; align-items: center; gap: 6px; }
+  .sprite .count { min-width: 92px; font-variant-numeric: tabular-nums; }
+  .sprite .tell { flex: none; display: flex; align-items: end; gap: 8px; padding: 10px 16px 0; }
+  .sprite .tell label { flex: 1; min-width: 0; font-size: 13px; }
+  .sprite .tell textarea { display: block; width: 100%; min-height: 52px; margin-top: 4px; }
+  .sprite .status { padding: 4px 16px 0; }
+  dialog footer { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+  dialog footer div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  /* forms */
+  .form .actions label { margin: 0 0 0 8px; font-weight: 400; }
+  .form .reflist { margin-top: 20px; }
+  .form label { display: block; margin: 18px 0 6px; font-weight: 600; }
+  .form p { margin-top: 5px; color: var(--soft); font-size: 13px; }
+  .form textarea { field-sizing: content; min-height: 60px; }
+  .form .switch { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; font-weight: 400; }
+  .form .switch input { margin-top: 4px; flex: none; }
+  .form .switch b { display: block; }
+  .form .danger-zone { margin-top: 28px; }
+  .foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 20px; }
+  .foot .status { flex: 1; padding: 0; }
+  .gone { position: fixed; inset: auto 0 0; z-index: 9; padding: 12px 16px; background: var(--ink); color: var(--bg); text-align: center; }
+
+  main { grid-column: 2; }
+  .divide { display: flex; align-items: center; gap: 12px; margin: 4px 0 26px; color: var(--coral); font-size: 12.5px; }
+  .divide::before, .divide::after { content: ""; flex: 1; height: 5px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='5'%3E%3Cpath d='M0 2.5q3.5-4 7 0t7 0' fill='none' stroke='%23000'/%3E%3C/svg%3E") repeat-x left center / 14px 5px; }
+  button.link { color: inherit; }
+  .i-more { stroke-width: 2.1; }
+  .part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .whole { height: 100%; }
+  .page { flex: 1; min-height: 0; }
+  .whole .bar-top { border-bottom-color: transparent; }
+  .panel:focus { outline: none; }
+  .about { flex: none; padding: 0 20px 6px 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pop .where { padding-top: 0; }
+  .form b { font-weight: 400; }
+  .trow b { font-weight: 400; }
+  .found .line b, .found h3 { font-weight: 600; }
+  .form label { font-weight: 400; }
+  .form .switch b { color: var(--ink); }
+  .form .switch span { color: var(--soft); font-size: 13px; }
+  .form .switch b { font-size: 14px; }
+  .duo > section + section .menu { display: none; }
+  .msg.ask b { font-weight: 600; }
+  .view > .pixel { image-rendering: pixelated; }
+  .state:is(.paused, .review) svg { display: none; }
+  .mark { display: inline-block; }
+  .msg .body > .card { margin-top: 12px; }
+  .msg .next { margin-top: 11px; }
+  .fold-line { display: flex; gap: 12px; margin-top: 9px; font-size: 13px; line-height: 19px; color: var(--soft); }
+  .fold-line .link { color: var(--link); }
+  .rest { margin-top: 11px; padding-left: 14px; border-left: 2px solid var(--line); }
+  .pop .panes { margin: 0 5px 8px; }
+  .pop .panes button[aria-pressed=true] { background: var(--picked); }
+  .found .to label { flex: 1 1 100%; flex-wrap: wrap; }
+  .found .to select, .form .actions select { flex: 1 1 200px; min-width: 0; }
+
+  .msg .fact { color: var(--soft); font-size: 13px; margin-bottom: 6px; }
+  .msg .fact.asked { color: var(--amber); font-size: inherit; }
+
+  /* no room for two: what is open covers the chat */
+  @container (max-width: 760px) {
+    .split.open { grid-template-columns: minmax(0, 1fr); }
+    .split.open > :is(.chat, .grip), .wider, .shut { display: none; }
+    .back { display: inline-flex; }
+    .panel .bar-top { padding-left: 10px; }
+    .panel .tabs { margin-left: 4px; }
+    .duo { grid-template-columns: minmax(0, 1fr); }
+    .duo > .panes { display: flex; width: fit-content; margin: 8px auto; }
+    .duo[data-pane="0"] > section:nth-of-type(2), .duo[data-pane="1"] > section:nth-of-type(1) { display: none; }
+    .duo > section + section { border-left: 0; }
+    .log { padding-inline: 16px; }
+    .compose { padding-inline: 10px; }
+  }
+  @media (max-width: 900px) {
+    body { grid-template-columns: minmax(0, 1fr); }
+    main { grid-column: 1; }
+    aside { position: fixed; inset: 0 auto 0 0; z-index: 5; width: min(var(--side-w), 86vw); visibility: hidden; transform: translateX(-100%); transition: transform var(--quick), visibility var(--quick); }
+    .drawer aside { visibility: visible; transform: none; box-shadow: var(--shadow); }
+    .drawer .shade { display: block; position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / .45); }
+    .menu { display: inline-flex; }
+    .bar-top:has(.menu) { padding-left: 8px; }
+  }
+  @media (max-height: 560px) {
+    .adding { max-height: 60px; padding-top: 8px; }
+    .adding .view { width: 48px; height: 48px; }
+    .log { min-height: 0; padding-block: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><i></i><span>__NAME__</span><button type="button" class="quiet icon" title="Hide sidebar" aria-label="Hide sidebar"></button></div>
+  <nav aria-label="Projects and threads"></nav>
+  <div class="foot-side"><button type="button" class="quiet grow settings" aria-haspopup="dialog" aria-expanded="false">Settings</button><button type="button" class="quiet use" title="Show limits" aria-haspopup="dialog" aria-expanded="false"></button></div>
+</aside>
+<div class="shade"></div>
+<main class="loading"><p>Opening…</p></main>
+<div class="gone" role="alert" hidden>The app is no longer running. Close this window and open it again.</div>
+
+<script nonce="__NONCE__">
+'use strict';
+const token = new URLSearchParams(location.search).get('t');
+const names = { claude: 'Claude', codex: 'Codex' };
+const states = { queued: 'Waiting', running: 'Working', done: 'Done', failed: 'Failed', stopped: 'Stopped', paused: 'Needs your OK', review: 'Ready to review' };
+let engines = {}, feeds = {}, view = null, live = [];
+
+// el('div.cls', { attrs and handlers }, children...). Strings always become text, never HTML.
+function el(spec, props = {}, ...kids) {
+  const [tag, ...cls] = spec.split('.'), n = document.createElement(tag);
+  if (cls.length) n.className = cls.join(' ');
+  if (tag === 'button') n.type = 'button';
+  for (const [k, v] of Object.entries(props)) k.startsWith('on') ? n.addEventListener(k.slice(2), v) : k in n ? (n[k] = v) : n.setAttribute(k, v);
+  n.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return n;
+}
+const ICONS = {
+  done: 'M3.5 8.5l3 3 6-7', failed: 'M4.5 4.5l7 7M11.5 4.5l-7 7', queued: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11M8 5v3.2l2 1.3', running: 'M8 2.5A5.5 5.5 0 1 1 2.5 8',
+  paused: 'M6 4.5v7M10 4.5v7', stopped: 'M5 5h6v6H5z', review: 'M8 2.8v6.4M4.8 6h6.4M4.8 12.7h6.4', plus: 'M8 3.5v9M3.5 8h9', back: 'M9.5 4l-4 4 4 4', turn: 'M6.5 4l4 4-4 4', go: 'M3 8h9.5M9 4.5L12.5 8 9 11.5',
+  find: 'M7 2.8a4.2 4.2 0 1 0 0 8.4a4.2 4.2 0 1 0 0-8.4M10.1 10.1l3.2 3.2',
+  image: 'M2.5 3.5h11v9h-11zM2.8 11l3.2-3 2.4 2.2 1.8-1.6 3 2.6M10.3 6.3v.1',
+  thread: 'M2.8 3.5h10.4v7H7.6L5 12.9v-2.4H2.8z', project: 'M8 2.5l5.5 2.8L8 8.1 2.5 5.3zM2.5 8L8 10.8 13.5 8M2.5 10.7L8 13.5l5.5-2.8', files: 'M4 2.5h5L12.5 6v7.5H4zM9 2.5V6h3.5',
+  did: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11M5.6 8.2l1.7 1.7 3.2-3.6', doing: 'M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11M8 6.8a1.2 1.2 0 1 0 0 2.4a1.2 1.2 0 1 0 0-2.4',
+  more: 'M3.5 8h.01M8 8h.01M12.5 8h.01', copy: 'M6 6h7v7H6zM10 6V3H3v7h3', send: 'M8 13V3.5M4 7.3l4-4 4 4', gear: 'M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6M10 3.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2M6 9.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2',
+  side: 'M2.5 3.5h11v9h-11zM6 3.5v9', panel: 'M2.5 3.5h11v9h-11zM10 3.5v9', expand: 'M9.5 3h3.5v3.5M13 3L9.3 6.7M6.5 13H3V9.5M3 13l3.7-3.7', shrink: 'M9.3 3.2v3.5h3.5M9.3 6.7L13 3M6.7 12.8V9.3H3.2M6.7 9.3L3 13',
+  folder: 'M2.5 4.2h3.8l1.5 1.6h5.7v6.7h-11z', warn: 'M8 2.8l5.8 10.2H2.2zM8 6.6v2.8M8 11.2v.1', play: 'M5.5 3.8l6.5 4.2-6.5 4.2z', columns: 'M2.5 3.5h11v9h-11zM8 3.5v9',
+};
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(svg.namespaceURI, 'path');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `i-${name}`);
+  p.setAttribute('d', ICONS[name]); svg.append(p);
+  return svg;
+}
+const appTag = app => el(`span.app.${app}`, {}, names[app]);
+// What a thread most needs you to know. Changes you have not looked at count as waiting for you.
+const active = t => t.state === 'running' || t.state === 'queued';
+const toReview = t => t.changes?.state === 'pending' && !active(t);
+const waiting = t => t.state === 'paused' || toReview(t);
+const kindOf = t => (toReview(t) && t.state !== 'failed' && t.state !== 'paused' ? 'review' : t.state);
+const chip = kind => el(`span.state.${kind}`, {}, icon(kind), states[kind]);
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+// Redraws part of the page without losing the keyboard position.
+function redraw(root, ...kids) {
+  const k = root.contains(document.activeElement) && document.activeElement.dataset.k, top = root.scrollTop;
+  root.replaceChildren(...kids);
+  root.scrollTop = top;
+  if (k) [...root.querySelectorAll('[data-k]')].find(n => n.dataset.k === k)?.focus();
+}
+const keyed = (k, n) => { n.dataset.k = k; return n; };
+async function api(action, body) {
+  try {
+    const r = await fetch('/api', { method: 'POST', headers: { 'X-Token': token }, body: JSON.stringify({ do: action, ...body }) });
+    return await r.json();
+  } catch { return { error: 'The app is not responding.' }; }
+}
+const when = s => {
+  const d = new Date(s * 1000), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.toLocaleDateString([], Math.abs(d - Date.now()) < 6.5 * 864e5 ? { weekday: 'short' } : { month: 'short', day: 'numeric' })} ${time}`;
+};
+const modelName = (app, id) => engines[app]?.models.find(m => m.id === id)?.name || id;
+const using = (app, model, effort) => [appTag(app), ` · ${modelName(app, model)}${effort ? ` · ${effort} effort` : ''}`];
+
+// ---------- pictures ----------
+// Fetched with the token from this app only. A project's own pictures are never sent to Claude or Codex;
+// photos you send and references you keep are.
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const sizeText = n => (n < 1024 ? `${n} bytes` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+let loading = 0;
+const waitingPics = [];
+const titleOf = s => s.name || s.path, shortName = s => s.name || s.path.split('/').at(-1);
+async function loadPic({ name, page, ...src }) {
+  if (loading >= 4) await new Promise(r => waitingPics.push(r)); else loading++; // leaves room for messages and replies
+  try {
+    const r = await fetch(`/image?${new URLSearchParams(src)}`, { headers: { 'X-Token': token } }).catch(() => { throw new Error('The app is not responding.'); });
+    if (!r.ok) { const e = await r.json(); throw Object.assign(new Error(e.error), { reason: e.reason }); }
+    const blob = await r.blob(), url = URL.createObjectURL(blob), img = new Image();
+    try { img.src = url; await img.decode(); } catch { throw new Error('This file is damaged, or is not really a picture.'); } finally { URL.revokeObjectURL(url); }
+    const w = img.naturalWidth, h = img.naturalHeight;
+    let node = img;
+    if (calm.matches && blob.type === 'image/gif') { node = el('canvas', { width: w, height: h, role: 'img' }); node.getContext('2d').drawImage(img, 0, 0); }
+    node.setAttribute(node === img ? 'alt' : 'aria-label', name || shortName(src));
+    return { node, w, h, info: `${w} × ${h} pixels, ${sizeText(blob.size)}` };
+  } finally { const next = waitingPics.shift(); if (next) next(); else loading--; }
+}
+// Small pictures grow by whole steps with hard edges, so pixel art stays sharp. Large ones shrink to fit.
+function fitPic(p, maxW, maxH) {
+  const room = Math.min(maxW / p.w, maxH / p.h), scale = room < 1 ? room : p.w * p.h <= 262144 ? Math.min(16, Math.floor(room)) : 1;
+  p.node.style.width = `${p.w * scale}px`; p.node.style.height = `${p.h * scale}px`;
+  p.node.classList.toggle('pixel', scale > 1);
+}
+async function enlarge(src) {
+  const box = el('div.view', {}, el('span.note', {}, 'Opening…')), info = el('div.meta'), d = el('dialog', { 'aria-label': titleOf(src), onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } }, box, el('footer', {}, el('div', {}, el('b', {}, titleOf(src)), info, src.page && el('div.meta', {}, webLink(src.page, [src.page]))), el('button', { onclick: () => d.close() }, 'Close')));
+  document.body.append(d);
+  d.showModal(); // the browser keeps focus inside, closes on Escape and gives focus back
+  try { const p = await loadPic(src); fitPic(p, innerWidth - 80, innerHeight - 140); box.replaceChildren(p.node); info.textContent = p.info; } catch (e) { box.firstChild.textContent = e.message; }
+}
+// A picture from a thread, up close: the whole sheet or its frames in motion, always in whole pixels.
+// `about` is what the app noted when it drew the sheet. Without it the picture counts as one frame.
+async function inspect({ id, tid, path }, about) {
+  const t = feeds[`t:${tid}`], ratio = devicePixelRatio || 1;
+  const stage = el('div.stage.checker', { tabIndex: 0, role: 'region', 'aria-label': 'Picture' }, el('span.note', {}, 'Opening…')), info = el('div.meta'), status = el('div.status', { role: 'status' });
+  let timer, frame = 0, playing = false, pics = {}, shown = 'after';
+  const d = el('dialog.sprite', { 'aria-label': path, onclose: () => { clearInterval(timer); d.remove(); }, onclick: e => { if (e.target === d) d.close(); } });
+  const words = el('textarea', { rows: 2, maxLength: 4000, placeholder: 'Make the ears longer' });
+  const tell = el('button.primary', { onclick: async () => {
+    const warn = engines[t.app].keyWarning;
+    if (!words.value.trim() || (warn && !window.confirm(`${warn}\n\nSend anyway?`))) return words.focus();
+    tell.disabled = true;
+    const r = await api('thread.send', { id, tid, text: `About the picture ${path}${view.value === 'frames' && !playing && meta.frames > 1 ? `, frame ${frame + 1}` : ''}: ${words.value.trim()}`, app: t.app, model: t.model, effort: t.effort, keyOk: true });
+    if (r.error) { status.className = 'status bad'; status.textContent = r.error; tell.disabled = false; } else d.close();
+  } }, 'Send to thread');
+  d.append(stage, el('div.tell', {}, el('label', {}, 'What should change?', words), tell), status, el('footer', {}, el('div', {}, el('b', {}, path), info), el('button', { onclick: () => d.close() }, 'Close')));
+  document.body.append(d);
+  d.showModal();
+  if (active(t)) { tell.disabled = true; status.textContent = 'You can send feedback when this thread has finished.'; }
+  const kind = t.changes?.files.find(x => x.path === path)?.kind;
+  try { pics.after = await loadPic({ id, tid, path, from: 'work' }); if (kind === 'changed') pics.before = await loadPic({ id, tid, path, from: 'base' }); } catch (e) { stage.firstChild.textContent = e.message; return; }
+  const now = pics.after, fits = about && about.w * about.columns === now.w && about.h * Math.ceil(about.frames / about.columns) === now.h;
+  const meta = fits ? about : { w: now.w, h: now.h, frames: 1, columns: 1, fps: 8 };
+  info.textContent = `${meta.frames > 1 ? `${meta.frames} frames of ${meta.w} × ${meta.h}, ` : ''}${now.info}`;
+
+  const c = el('canvas', { role: 'img' }), x = c.getContext('2d');
+  const pick = (label, list, value, onchange = () => draw()) => { const n = el('select', { onchange }, ...list.map(([v, text]) => new Option(text, v))); n.value = value; return [el('label', {}, label, n), n]; };
+  const whole = () => view.value === 'sheet';
+  const [viewL, view] = pick('Show', [...(meta.frames > 1 ? [['frames', 'Animation']] : []), ['sheet', meta.frames > 1 ? 'Whole sheet' : 'Picture'], ...(pics.before ? [['before', 'Before']] : [])], meta.frames > 1 ? 'frames' : 'sheet', () => { draw(); tools(); });
+  const [zoomL, zoom] = pick('Zoom', [['fit', 'Fit'], ['1', 'Actual size'], ...[2, 3, 4, 6, 8, 12, 16].map(n => [String(n), `${n}×`])], 'fit');
+  const [backL, back] = pick('Background', [['checker', 'Checkerboard'], ['light', 'Light'], ['dark', 'Dark']], 'checker');
+  const [speedL, speed] = pick('Speed', [...new Set([2, 4, 6, 8, 10, 12, 15, 20, 24, 30, 60, meta.fps])].sort((a, b) => a - b).map(n => [String(n), `${n} per second`]), String(meta.fps), () => run(playing));
+  const grid = el('input', { type: 'checkbox', onchange: () => draw() }), gridL = el('label', {}, grid, 'Frame grid');
+  const play = el('button', { onclick: () => run(!playing) }), count = el('span.count');
+  const move = n => { run(false); frame = (frame + n + meta.frames) % meta.frames; draw(); };
+  const motion = el('div', { role: 'group', 'aria-label': 'Animation' }, play, el('button', { 'aria-label': 'Previous frame', onclick: () => move(-1) }, icon('back')), el('button', { 'aria-label': 'Next frame', onclick: () => move(1) }, icon('turn')), count, speedL);
+  function draw() {
+    const one = view.value === 'frames', p = view.value === 'before' ? pics.before : now, w = one ? meta.w : p.w, h = one ? meta.h : p.h;
+    const room = Math.floor(Math.min((stage.clientWidth - 32) / w, (stage.clientHeight - 32) / h)), z = zoom.value === 'fit' ? Math.max(1, Math.min(16, room)) : +zoom.value, big = w * h * z * z * ratio * ratio > 60e6 ? 1 : z;
+    stage.className = `stage ${back.value}`;
+    c.width = w * big; c.height = h * big;
+    c.setAttribute('aria-label', one ? `Frame ${frame + 1} of ${path}` : path);
+    x.imageSmoothingEnabled = false;
+    x.drawImage(p.node, one ? (frame % meta.columns) * w : 0, one ? Math.floor(frame / meta.columns) * h : 0, w, h, 0, 0, w * big, h * big);
+    if (grid.checked && whole()) { x.fillStyle = '#e0218a'; for (let i = 0; i <= meta.columns; i++) x.fillRect(Math.min(i * meta.w * big, c.width - 1), 0, 1, c.height); for (let j = 0; j * meta.h <= now.h; j++) x.fillRect(0, Math.min(j * meta.h * big, c.height - 1), c.width, 1); }
+    count.textContent = `Frame ${frame + 1} of ${meta.frames}`;
+  }
+  function run(on) {
+    playing = on;
+    clearInterval(timer);
+    if (on) timer = setInterval(() => { frame = (frame + 1) % meta.frames; draw(); }, 1000 / +speed.value);
+    play.replaceChildren(icon(on ? 'paused' : 'play'), on ? 'Pause' : 'Play');
+    draw();
+  }
+  function tools() { motion.hidden = view.value !== 'frames'; gridL.hidden = !whole() || meta.frames < 2; if (motion.hidden) run(false); }
+  stage.replaceChildren(c);
+  stage.after(el('div.tools', {}, viewL, motion, zoomL, backL, gridL));
+  run(meta.frames > 1 && !calm.matches);
+  tools();
+  const size = new ResizeObserver(() => { if (zoom.value === 'fit') draw(); });
+  size.observe(stage);
+  d.addEventListener('close', () => size.disconnect());
+}
+const seen = new IntersectionObserver(list => { for (const e of list) if (e.isIntersecting) { seen.unobserve(e.target); e.target.load(); } }, { rootMargin: '200px' });
+// A small picture that loads once it comes into view and opens larger on click.
+function thumb(src, { caption = true, onload, onfail } = {}) {
+  const box = el('span.view'), b = el('button.thumb', { title: titleOf(src), 'aria-label': `Enlarge ${titleOf(src)}`, onclick: () => enlarge(src) }, box, caption && el('span.cap', {}, shortName(src)));
+  b.load = async () => {
+    try { const p = await loadPic(src); fitPic(p, box.clientWidth || 128, box.clientHeight || 96); box.replaceChildren(p.node); onload?.(p); } catch (e) { if (!onfail?.(e)) { box.replaceChildren(el('span.note', {}, e.message)); b.disabled = true; } }
+  };
+  seen.observe(b);
+  return b;
+}
+const IMAGE = /\.(png|jpe?g|gif|webp|bmp)$/i;
+const MENTION = /!\[[^\]\n]*\]\(([^)\n]+)\)|https?:\/\/\S+|`([^`\n]+)`|(?<![\w/\\:.~@+-])((?:\.[\\/])?[\w@+-][\w@+.-]*(?:[\\/][\w@+.-]+)*\.(?:png|jpe?g|gif|webp|bmp))(?![\w/\\])/gi;
+const linkPath = s => { s = s.trim().replace(/^<|>$|\s+"[^"]*"$/g, ''); try { return decodeURIComponent(s); } catch { return s; } };
+// The pictures a message names, as paths inside the project. Web addresses are never loaded.
+function mentions(text) {
+  const found = new Map();
+  for (const m of text.matchAll(MENTION)) {
+    const p = (m[1] ? linkPath(m[1]) : m[2] || m[3] || '').replace(/\\/g, '/').replace(/^\.\//, '');
+    if (IMAGE.test(p) && !/^[a-z][a-z0-9+.-]*:|[*?<>{}|"]/i.test(p) && (m[1] || !found.has(p))) found.set(p, !!m[1]);
+  }
+  return [...found].slice(0, 100);
+}
+// Every picture a thread or project can show: the project's own, plus what the thread changed in its copy.
+const lists = {};
+async function pictures({ id, tid }) {
+  if (!lists[id] || Date.now() - lists[id].at > 3000) lists[id] = { at: Date.now(), list: api('project.images', { id }).then(r => r.data?.map(f => f.path)) };
+  const list = await lists[id].list, ch = feeds[`t:${tid}`]?.changes;
+  if (!list) return null;
+  const all = new Set(list);
+  if (ch?.state === 'pending') for (const f of ch.files) if (IMAGE.test(f.path)) f.kind === 'deleted' ? all.delete(f.path) : all.add(f.path);
+  return [...all];
+}
+// An exact path wins. Otherwise a name may leave out its folders, and then every match counts.
+function matching(name, list) {
+  const want = name.toLowerCase(), exact = list.filter(f => f.toLowerCase() === want);
+  return exact.length ? exact : list.filter(f => f.toLowerCase().endsWith(`/${want}`));
+}
+// Shows what a message names: right under its table, or at its end.
+async function addPics(node, m, where) {
+  if (!where || !['user', 'assistant', 'thread'].includes(m.role)) return;
+  const run = node.run = (node.run || 0) + 1, src = { ...where, ...(m.tid && { tid: m.tid }) };
+  const groups = [...node.querySelectorAll('.table')].map(t => [t, mentions(t.source)]), inTables = new Set(groups.flatMap(g => g[1].map(x => x[0])));
+  groups.push([null, mentions(m.text).filter(([p]) => !inTables.has(p))]);
+  if (!groups.some(g => g[1].length)) return;
+  const list = await pictures(src);
+  if (!list || node.run !== run) return;
+  const box = node.closest('.log'), stay = box && box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  node.querySelectorAll('.pics, .absent').forEach(n => n.remove());
+  for (const [table, names] of groups) {
+    const show = [], lost = [], several = [];
+    for (const [p, shown] of names) {
+      const hits = matching(p, list);
+      if (hits.length === 1) show.push(hits[0]);
+      else if (hits.length) several.push([p, hits]);
+      else if (/^(\/|\.\.\/)|\/\.\.\//.test(p) || active(feeds[`t:${src.tid}`] || {})) { if (shown) show.push(p); } // says why it cannot be shown
+      else if (shown || !/\s/.test(p)) lost.push(p);
+    }
+    const parts = [], thumbs = [...new Set(show)].map(p => thumb({ ...src, path: p }));
+    if (thumbs.length) {
+      const more = thumbs.slice(8);
+      more.forEach(t => { t.hidden = true; });
+      parts.push(el('div.pics', {}, ...thumbs, more.length > 0 && el('button', { onclick: e => { more.forEach(t => { t.hidden = false; }); more[0].focus(); e.target.remove(); } }, `Show ${more.length} more`)));
+    }
+    for (const [p, hits] of several) parts.push(el('div.absent', {}, `${p} could be any of these: `, ...hits.slice(0, 10).flatMap((h, i) => [i ? ', ' : '', el('button.link', { onclick: () => enlarge({ ...src, path: h }) }, h)]), hits.length > 10 ? ` and ${hits.length - 10} more` : ''));
+    if (lost.length && m.role !== 'user') {
+      parts.push(lost.length < 4 ? el('div.absent', {}, `Not found in this project, so maybe not made yet: ${lost.join(', ')}`)
+        : el('details.absent', {}, el('summary', {}, `${lost.length} pictures named here were not found in this project. They may not be made yet.`), lost.join(', ')));
+    }
+    if (table) table.after(...parts); else { const full = node.querySelector(':scope > .rest'), last = node.querySelector(':scope > .go, :scope > .card'); for (const n of parts) { if (full && n.matches('.absent')) full.append(n); else if (last) last.before(n); else node.append(n); } };
+  }
+  if (stay) box.scrollTop = box.scrollHeight;
+}
+
+// ---------- reference pictures ----------
+// Labels and sites come from the web, so they are only ever shown as text. Only your clicks keep or send anything.
+
+// One picture at a time for each subject: the best one you have not skipped, until you keep one.
+const forSubject = (f, name) => { const all = f.items.filter(i => i.subject === name), kept = all.filter(i => i.state === 'kept'); return { kept, next: kept.length || f.state === 'searching' ? null : all.find(i => i.state === 'new'), skipped: all.filter(i => i.state === 'skipped') }; };
+const openIn = f => f.subjects.filter(s => forSubject(f, s.name).next).length;
+const toCheck = p => p.finds.reduce((n, f) => n + openIn(f), 0);
+// Small numbered previews, one sheet per subject, so a small model can compare them.
+async function drawSheets({ job, id, groups }) {
+  const sheets = [];
+  for (const g of groups) {
+    const cols = Math.min(3, g.length), W = 420, H = 320, c = el('canvas', { width: cols * W, height: Math.ceil(g.length / cols) * H }), x = c.getContext('2d');
+    let some = false;
+    x.fillStyle = '#777'; x.fillRect(0, 0, c.width, c.height);
+    x.font = 'bold 26px sans-serif'; x.textBaseline = 'top';
+    await Promise.all(g.map(async (ref, n) => {
+      const left = (n % cols) * W, top = Math.floor(n / cols) * H;
+      try { const p = await loadPic({ id, ref, name: String(n + 1) }), k = Math.min((W - 8) / p.w, (H - 8) / p.h); x.drawImage(p.node, left + (W - p.w * k) / 2, top + (H - p.h * k) / 2, p.w * k, p.h * k); some = true; } catch { /* stays empty, so it is not chosen */ }
+      x.fillStyle = '#000'; x.fillRect(left + 4, top + 4, 34, 34); x.fillStyle = '#fff'; x.fillText(String(n + 1), left + 13, top + 9);
+    }));
+    if (!some) return api('refs.sheets', { job, sheets: [] }); // nothing to judge by, so the app says these were not checked
+    sheets.push(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+  }
+  api('refs.sheets', { job, sheets });
+}
+const listNames = f => f.subjects.map(s => s.name).join(', ');
+// Returns what went wrong, or ''.
+async function startFind(id, body) {
+  const warn = engines.codex.keyWarning;
+  if (warn && !window.confirm(`${warn}\n\nSearch anyway?`)) return '';
+  let r = await api('refs.find', { id, keyOk: true, ...body });
+  if (r.reason === 'limits') r = window.confirm(r.error) ? await api('refs.find', { id, keyOk: true, force: true, ...body }) : {};
+  return r.error || '';
+}
+// A thread or the coordinator asking for pictures. The app may already have started the search by itself.
+function askCard(m) {
+  const bad = el('p.bad', { role: 'alert' }), go = el('button.primary', { disabled: !!m.used, onclick: async () => { go.disabled = true; bad.textContent = await startFind(m.project, { ask: m.ask, tid: m.tid }); go.disabled = !!m.used; } }, m.used ? 'Search started' : 'Find references');
+  return [el('b', {}, m.tid ? 'This thread asks for reference pictures' : 'Reference pictures for this work'), el('ul', {}, ...m.subjects.map(s => el('li', {}, el('b', {}, s.name), s.about && `: ${s.about}`))),
+    el('div.actions', {}, go, el('span.meta', {}, m.used ? '' : 'Searches the web for these words with Codex, and uses some of its limit.')), bad];
+}
+// One search, in the chat and under References: the best picture for each subject, then what you decided.
+// Under References, once all are looked at, only the kept ones show.
+const cards = new Set();
+function findCard(id, fid, inList) {
+  const node = el('div.found'), pics = new Map(), p = feeds[`p:${id}`];
+  let problem = '';
+  const mark = (items, keep) => api('refs.mark', { id, find: fid, items: items.map(i => i.id), keep });
+  const pic = i => { if (!pics.has(i.id)) pics.set(i.id, thumb({ id, ref: i.id, name: i.label, page: i.page }, { caption: false })); return pics.get(i.id); };
+  const act = async (b, work) => { b.disabled = true; problem = (await work()) || ''; draw(); };
+  function draw() {
+    const f = p.finds.find(x => x.id === fid);
+    if (!f) return node.replaceChildren('These pictures were removed.');
+    if (f.state === 'searching') return redraw(node, el('div.line', {}, dots(), el('b', {}, f.phase ? 'Choosing the best one' : `Looking for ${listNames(f)}`), keyed('stop', el('button', { onclick: () => api('refs.stop', { id }) }, 'Stop'))));
+    const left = openIn(f), only = inList && !left, kept = f.items.filter(i => i.state === 'kept');
+    node.hidden = only && !kept.length;
+    const show = (i, name, ...buttons) => el(i.state === 'kept' ? 'div.ref.kept' : 'div.ref', {}, pic(i), el('div.name', { title: i.label }, i.label), i.page ? el('div.site', {}, webLink(i.page, [i.site])) : '',
+      !f.own && el('p.why', {}, i.rank ? i.why || 'Picked as the best match.' : 'This picture was not checked. It is shown in the order it was found.'), el('div.choose', {}, ...buttons));
+    const group = ({ name }) => {
+      const s = forSubject(f, name), back = s.skipped.at(-1);
+      if (only && !s.kept.length) return null;
+      const body = s.kept.length ? s.kept.map(i => show(i, name, el('span.state.done', {}, icon('done'), 'Kept'), keyed(`${name}x`, el('button.quiet', { 'aria-label': `Remove ${i.label}`, onclick: () => mark([i], false) }, 'Remove'))))
+        : s.next ? [show(s.next, name, keyed(`${name}+`, el('button.keep', { 'aria-label': `Keep ${s.next.label}`, onclick: () => mark([s.next], true) }, 'Keep')), keyed(`${name}-`, el('button', { 'aria-label': `Skip ${s.next.label}`, onclick: () => mark([s.next], false) }, 'Skip')))]
+          : [el('p.meta', {}, s.skipped.length ? 'No other good picture was found.' : 'No good picture was found for this one.')];
+      const again = !s.kept.length && !s.next && !f.own && keyed(`${name}-`, el('button', { onclick: e => act(e.target, () => startFind(id, { again: fid, subjects: [{ name }], tid: f.from })) }, 'Search again'));
+      const undo = !s.kept.length && back && keyed(`${name}<`, el('button.quiet', { onclick: () => mark([back], null) }, 'Undo skip'));
+      return el('div.subject', {}, el('h3', {}, name), el('div.refs', {}, ...body), (again || undo) && el('div.more', {}, again, undo));
+    };
+    const threads = p.threadIds.map(t => feeds[`t:${t}`]).filter(Boolean), t = threads.find(x => x.id === f.to), unsent = kept.filter(i => !i.sent.includes(f.to)).length;
+    const pick = keyed('to', el('select', { onchange: () => api('refs.to', { id, find: fid, tid: pick.value }) }, new Option('No thread', ''), ...threads.map(x => new Option(x.title, x.id))));
+    pick.value = t ? t.id : '';
+    const says = !t ? (threads.length ? 'Pick a thread to give these to.' : 'Once there is a thread, you can give these to it.') : !unsent ? 'It has been shown these.' : active(t) ? 'You can send these when the thread has finished.' : `Goes with your next message to it, or now. Uses some of ${names[t.app]}'s limit.`;
+    const now = t && unsent > 0 && keyed('now', el('button.primary', { disabled: active(t) || t.state === 'paused', onclick: e => { const warn = engines[t.app].keyWarning; if (!warn || window.confirm(`${warn}\n\nSend anyway?`)) act(e.target, async () => (await api('refs.send', { id, find: fid, keyOk: true })).error); } }, 'Send now'));
+    redraw(node, ...[el('div.line', {}, el('b', {}, f.note || (f.own ? 'Photos you added' : only ? `${plural(kept.length, 'picture')} kept` : 'Best pictures found')), left > 0 && el('span.state.review', {}, `${left} to review`)),
+      ...(f.items.length || !f.note ? f.subjects.map(group) : []), !f.items.length && f.note && el('div.more', {}, ...f.subjects.map(({ name }) => keyed(`${name}-`, el('button', { onclick: e => act(e.target, () => startFind(id, { again: fid, subjects: [{ name }], tid: f.from })) }, f.subjects.length > 1 ? `Search again: ${name}` : 'Search again')))),
+      kept.length > 0 && el('div.to', {}, el('label', {}, 'Give kept ones to', pick), now, el('span.meta', {}, says)), problem && el('p.bad', { role: 'alert' }, problem)].filter(Boolean));
+  }
+  const card = { node, draw };
+  cards.add(card);
+  draw();
+  return card;
+}
+
+// ---------- photos you send ----------
+
+const MAX_PHOTOS = 6, LONG_SIDE = 1568, MAX_PHOTO = 3 * 1048576;
+const KINDS = [['image/png', /^\x89PNG/], ['image/jpeg', /^\xff\xd8\xff/], ['image/gif', /^GIF8/], ['image/webp', /^RIFF....WEBP/s], ['image/bmp', /^BM/]];
+// Draws the photo again, which drops location and camera details. Large ones shrink; small ones keep every pixel.
+async function readyPhoto(file) {
+  const name = file.name || 'Photo';
+  if (file.size > 25 * 1048576) throw new Error(`${name} is too large. The most is 25 MB.`);
+  const bytes = new Uint8Array(await file.arrayBuffer()), start = String.fromCharCode(...bytes.subarray(0, 12)), kind = KINDS.find(k => k[1].test(start))?.[0];
+  if (!kind) throw new Error(`${name} is not a PNG, JPEG, WebP, GIF or BMP photo.`);
+  let bmp;
+  try { bmp = await createImageBitmap(new Blob([bytes], { type: kind })); } catch { throw new Error(`${name} is damaged, or is not really a photo.`); }
+  if (bmp.width * bmp.height > 50e6) throw new Error(`${name} has too many pixels.`);
+  const scale = Math.min(1, LONG_SIDE / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+  const c = el('canvas', { width: w, height: h }), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, w, h);
+  const save = (type, q) => new Promise(r => c.toBlob(r, type, q));
+  let blob = await save(kind === 'image/jpeg' || (kind === 'image/webp' && w * h > 262144) ? kind : 'image/png', 0.92);
+  if (blob.size > MAX_PHOTO) blob = await save('image/webp', 0.85);
+  if (blob.size > MAX_PHOTO) throw new Error(`${name} is still too large after shrinking.`);
+  const moving = kind === 'image/gif' ? new TextDecoder('latin1').decode(bytes).split('\x21\xf9\x04').length > 2 : kind === 'image/webp' && /ANMF/.test(new TextDecoder('latin1').decode(bytes));
+  const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.slice(f.result.indexOf(',') + 1)); f.readAsDataURL(blob); });
+  return { name, blob, data, w, h, note: moving ? `Only the first frame of ${name} will be sent.` : '' };
+}
+// The photos in a message you sent.
+function sentPhotos(m, home) {
+  return el('div.sent', {}, ...m.photos.map((x, n) => {
+    const had = () => feeds[`p:${home.id}`]?.finds.some(f => f.items.some(i => i.photo === x.id && i.state === 'kept'));
+    const add = home.id && (had() ? el('span.meta', {}, 'In References') : el('button.link', { onclick: async () => { const r = await api('refs.photo', { ...home, photo: x.id }); add.replaceWith(el(r.error ? 'span.bad' : 'span.meta', {}, r.error || 'In References')); } }, 'Add to References'));
+    return el('div', {}, thumb({ ...home, photo: x.id, name: `Photo ${n + 1}` }, { caption: false }), add);
+  }));
+}
+// Dropping anywhere on a chat adds to its message box. Elsewhere it does nothing, so a dropped file never replaces the page.
+const dropBox = e => (e.dataTransfer?.types.includes('Files') ? e.target.closest?.('section')?.querySelector('.compose') : null);
+const dropMark = on => document.querySelectorAll('.box').forEach(b => b.classList.toggle('drop', b === on));
+for (const type of ['dragover', 'drop', 'dragleave']) addEventListener(type, e => {
+  if (!e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault();
+  const c = dropBox(e);
+  if (type === 'dragover') e.dataTransfer.dropEffect = c ? 'copy' : 'none';
+  dropMark(type === 'dragover' && c?.querySelector('.box'));
+  if (type === 'drop') c?.addPhotos([...e.dataTransfer.files]);
+});
+
+// ---------- Markdown ----------
+// Model output is only ever inserted as text. Its Markdown becomes elements that are also filled as text.
+const INLINE = /(`[^`\n]+`|!\[[^\]\n]*\]\([^)\n]+\)|\[[^\]\n]+\]\([^)\n]+\)|https?:\/\/[^\s<>"`)\]]*[^\s<>"`)\].,;:!?*_|]|\*\*(?=\S)[^\n]+?\*\*(?!\*)|~~[^~\n]+~~|(?<![\w*])\*(?=[^\s*])[^*\n]+(?<!\s)\*(?![\w*])|(?<!\w)_(?=[^\s_])[^_\n]+(?<!\s)_(?!\w))/;
+const goLink = e => { if (e.button > 1) return; e.preventDefault(); api('link.open', { url: e.currentTarget.href }); }; // in your normal browser
+const webLink = (url, text) => el('a', { href: url, title: url, rel: 'noreferrer noopener', draggable: false, onclick: goLink, onauxclick: goLink }, ...text);
+const inline = (text, deep = 0) => text.split(INLINE).map((s, i) => {
+  if (!(i % 2) || deep > 6) return s;
+  if (s[0] === '`') return el('code', {}, s.slice(1, -1));
+  if (s[0] === '!') return picName(s);
+  if (s[0] === '[') { const k = s.lastIndexOf(']('), p = linkPath(s.slice(k + 2, -1)), words = inline(s.slice(1, k), deep + 1); return /^https?:\/\//i.test(p) ? webLink(p, words) : el('span', { title: p }, ...words); }
+  if (s[0] === 'h') return webLink(s, [s]);
+  if (s.startsWith('**')) return el('b', {}, ...inline(s.slice(2, -2), deep + 1));
+  if (s[0] === '~') return el('s', {}, ...inline(s.slice(2, -2), deep + 1));
+  return el('i', {}, ...inline(s.slice(1, -1), deep + 1));
+});
+// ![..](..) becomes the file's name, with the picture under the message. A web picture is only a link.
+function picName(s) {
+  const p = linkPath(s.slice(s.indexOf('](') + 2, -1));
+  return /^https?:\/\//i.test(p) ? webLink(p, [p]) : el('code', {}, p);
+}
+const FENCE = /^\s*(`{3,}|~{3,})/, HEAD = /^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/, RULE = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/, ITEM = /^(\s*)([-*+•]|\d{1,9}[.)])\s+(?=\S)/, QUOTE = /^ {0,3}> ?/;
+const cells = l => l.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+const isTable = (a, b) => a.includes('|') && !!b?.includes('|') && /^[\s|:-]+$/.test(b) && cells(b).every(c => /^:?-+:?$/.test(c)) && cells(a).length === cells(b).length;
+function blocks(text, deep = 0) {
+  const lines = text.split('\n'), out = [], indent = l => l.length - l.trimStart().length;
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i], from = i;
+    let m;
+    if (!l.trim()) i++;
+    else if (deep > 6) { out.push(el('p', {}, lines.slice(i).join('\n'))); break; } // nested deeper than anyone writes
+    else if ((m = FENCE.exec(l))) {
+      while (++i < lines.length && !(lines[i].trim().startsWith(m[1]) && !lines[i].trim().replaceAll(m[1][0], '')));
+      out.push(el('pre', { tabIndex: 0 }, lines.slice(from + 1, i++).join('\n')));
+    } else if ((m = HEAD.exec(l))) { out.push(el(`h${Math.min(6, m[1].length + 2)}`, {}, ...inline(m[2]))); i++; }
+    else if (RULE.test(l)) { out.push(el('hr')); i++; }
+    else if (isTable(l, lines[i + 1])) {
+      const head = cells(l), side = cells(lines[i + 1]).map(c => (c.endsWith(':') ? (c[0] === ':' ? '.center' : '.right') : ''));
+      for (i += 2; i < lines.length && lines[i].includes('|'); i++);
+      const row = (tag, list) => el('tr', {}, ...head.map((_, k) => el(`${tag}${side[k]}`, tag === 'th' ? { scope: 'col' } : {}, ...inline(list[k] || ''))));
+      const t = el('div.table', { tabIndex: 0, role: 'region', 'aria-label': 'Table' }, el('table', {}, el('thead', {}, row('th', head)), el('tbody', {}, ...lines.slice(from + 2, i).map(r => row('td', cells(r))))));
+      t.source = lines.slice(from, i).join('\n');
+      out.push(t);
+    } else if ((m = ITEM.exec(l))) {
+      const base = m[1].length, digit = /\d/.test(m[2]), list = el(digit ? 'ol' : 'ul', digit ? { start: parseInt(m[2], 10) } : {});
+      for (let it; i < lines.length && (it = ITEM.exec(lines[i])) && indent(lines[i]) <= base + 1 && /\d/.test(it[2]) === digit && !RULE.test(lines[i]);) {
+        const own = [lines[i].slice(it[0].length)];
+        // Lines set further in belong to this item. A blank line only ends the list if something else follows it.
+        for (i++; i < lines.length; i++) {
+          if (lines[i].trim() ? indent(lines[i]) > base + 1 : lines.slice(i).find(x => x.trim()) && indent(lines.slice(i).find(x => x.trim())) > base + 1) own.push(lines[i].slice(Math.min(indent(lines[i]), it[0].length))); else break;
+        }
+        list.append(el('li', {}, ...blocks(own.join('\n'), deep + 1)));
+        let k = i; while (k < lines.length && !lines[k].trim()) k++;
+        if (k > i && ITEM.test(lines[k] || '')) i = k;
+      }
+      out.push(list);
+    } else if (QUOTE.test(l)) {
+      while (i < lines.length && QUOTE.test(lines[i])) i++;
+      out.push(el('blockquote', {}, ...blocks(lines.slice(from, i).map(x => x.replace(QUOTE, '')).join('\n'), deep + 1)));
+    } else {
+      while (++i < lines.length && lines[i].trim() && ![FENCE, HEAD, RULE, ITEM, QUOTE].some(r => r.test(lines[i])) && !isTable(lines[i], lines[i + 1]));
+      out.push(el('p', {}, ...inline(lines.slice(from, i).join('\n'))));
+    }
+  }
+  return out;
+}
+const plain = s => s.replace(/<drawing>[^]*?(<\/drawing>|$)/g, '').replace(/```[^]*?(```|$)/g, ' ').replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, '$1').replace(/\*\*|`|^\s*(#+|>|[-*+])\s/gm, '').split('\n').map(x => x.trim()).find(Boolean) || '';
+// The newest thing worth knowing about a thread, on one line.
+function latest(t) {
+  if (t.state === 'paused') return 'It is waiting before it starts';
+  if (t.state === 'queued') return 'Waiting for its turn';
+  const m = t.messages.findLast(m => m.role !== 'user' && plain(m.text));
+  if (active(t)) { const said = t.messages.at(-1); return said && said.role !== 'user' && plain(said.text) || 'Starting'; }
+  return toReview(t) ? `${plural(t.changes.files.length, 'file change')} to review` : m ? m.plain?.what || plain(m.text) : '';
+}
+const ago = at => {
+  if (!at) return '';
+  const m = Math.floor((Date.now() - at) / 60000);
+  return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.floor(m / 60)}h` : new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+};
+const lastAt = t => t.messages.findLast(m => m.at)?.at || 0;
+const lasted = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
+const dots = word => el('span.dots', {}, el('i'), el('i'), el('i'), word && el('span.sr', {}, word));
+// Moving dots while a thread works, and otherwise its state in words.
+const sign = t => (t.state === 'running' ? dots('Working') : undone(t) ? el('span.state.review', {}, 'No files changed') : chip(kindOf(t)));
+const undone = t => t.state === 'done' && !toReview(t) && t.messages.findLast(m => m.role === 'assistant')?.none === 'asked';
+
+// How much of each conversation you have seen, so what is new can be marked. Kept for as long as the app is open.
+const seenTo = JSON.parse(sessionStorage.getItem('seen') || '{}');
+function markSeen(key) { if (!document.hasFocus() || seenTo[key] === feeds[key].messages.length) return; seenTo[key] = feeds[key].messages.length; sessionStorage.setItem('seen', JSON.stringify(seenTo)); drawNav(); }
+const unread = key => !active(feeds[key]) && feeds[key].messages.slice(seenTo[key] ?? Infinity).some(m => m.role !== 'user');
+
+// Parts of the page that follow one thread wherever they are shown: { node, draw, key }.
+function follow(key, node, draw) { const c = { key, node, draw }; cards.add(c); draw(); return node; }
+// A thread's line in the project chat: it opens the thread, and always shows how that thread is doing now.
+function threadLine(tid, open, at, said) {
+  const key = `t:${tid}`, node = el('div.tline'), link = el('button.link', { onclick: () => open(tid, link) });
+  return follow(key, node, () => {
+    const t = feeds[key];
+    if (!t) return;
+    link.textContent = t.title;
+    link.title = `${t.title}\n${names[t.app]} · ${modelName(t.app, t.model)}${t.effort ? ` · ${t.effort}` : ''}\n${latest(t)}`;
+    const quiet = t.state === 'done' && !waiting(t) && !undone(t);
+    const parts = [icon('thread'), link, said ? el('span.sr', {}, states[said] || '') : quiet ? el('span.sr', {}, 'Done') : sign(t), at && el('span.at', {}, ago(at))];
+    if (link.isConnected && node.children.length === parts.filter(Boolean).length) [...node.children].forEach((c, i) => { const n = parts.filter(Boolean)[i]; if (c !== link) c.replaceWith(n); }); else node.replaceChildren(...parts.filter(Boolean));
+  });
+}
+// Work that waits for your OK, as a question with its answers. Shown in the thread and in the project chat.
+function okCard(id, tid, only) {
+  const node = el('div.card.warn', { role: 'group', 'aria-label': 'Needs your OK' }), bad = el('p.bad', { role: 'alert' });
+  return follow(`t:${tid}`, node, () => {
+    const t = feeds[`t:${tid}`], why = feeds[`p:${id}`]?.messages.findLast(m => m.tid === tid && m.paused);
+    const hide = t?.state !== 'paused' || (only && only !== why);
+    if (hide || node.hidden || !node.children.length) node.replaceChildren(...(hide ? [] : [el('div.line', {}, chip('paused')), !only && el('p', {}, why?.text || 'It is waiting before it starts.'),
+      el('div.actions', {}, el('button.primary', { onclick: async () => { const warn = Object.values(engines).map(e => e.keyWarning).filter(Boolean).join('\n'); if (!warn || window.confirm(`${warn}\n\nStart anyway?`)) bad.textContent = (await api('thread.resume', { id, tid, keyOk: true })).error || ''; } }, 'Start anyway'),
+        el('button', { onclick: () => api('thread.stop', { id, tid }) }, 'Do not start')), bad].filter(Boolean)));
+    node.hidden = hide;
+  });
+}
+// A way into the review from a thread's latest result, for as long as it still waits for you.
+const reviewLink = (tid, m, id, open) => { const b = el('button', { onclick: () => open(tid, b, true) }), node = el('div.go', {}, b); return follow(`t:${tid}`, node, () => { const t = feeds[`t:${tid}`]; node.hidden = !t || !toReview(t) || feeds[`p:${id}`].messages.findLast(x => x.role === 'thread' && x.tid === tid) !== m; if (!node.hidden) b.textContent = `Review ${plural(t.changes.files.length, 'file change')}`; }); };
+
+function fillMessage(node, m, open, home) {
+  if (m.role === 'ask') node.replaceChildren(...askCard(m));
+  else if (m.role === 'finds') node.replaceChildren(findCard(m.project, m.find).node);
+  else if (m.role === 'assistant') node.replaceChildren(...(home?.id ? replyParts(m, home) : blocks(m.text)));
+  else if (m.tid) node.replaceChildren(threadLine(m.tid, open, m.at, m.role === 'thread' && m.state), ...(m.role === 'thread' ? [...(['failed', 'stopped'].includes(m.state) ? [chip(m.state)] : []), ...replyParts(m, home), m.paused ? okCard(home.id, m.tid, m) : reviewLink(m.tid, m, home.id, open)] : []));
+  else if (m.role === 'summary') node.replaceChildren(el('details', { open: m.open }, el('summary', {}, el('b', {}, 'Where things stand'), el('span.meta', {}, '  Imported summary, not chat history')), el('div', {}, ...blocks(m.text))));
+  else if (m.role === 'error') node.replaceChildren(el('b', {}, icon('warn'), 'Something went wrong'), m.text);
+  else if (m.role === 'user') node.replaceChildren(...[m.photos && home && sentPhotos(m, home), m.text].filter(Boolean));
+  else node.textContent = m.text;
+}
+function actsFor(m) {
+  const b = el('button.quiet', { onclick: async () => { let ok = true; try { await navigator.clipboard.writeText(m.text); } catch { ok = false; } b.lastChild.textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { b.lastChild.textContent = 'Copy'; }, 1600); } }, icon('copy'), el('span', {}, 'Copy'));
+  return el('div.acts', {}, b, m.app && appTag(m.app), m.at && el('span', {}, when(m.at / 1000)));
+}
+
+// `empty` returns a heading and a helpful first step. `where` says whose pictures its messages may show, and `home` whose photos.
+// `tail` stays under the newest message.
+function log(key, label, empty, open, where, home, tail = []) {
+  const list = el('div.col.list'), end = el('div.col.tail', {}, ...tail), node = el('div.log', { role: 'log', tabIndex: 0, 'aria-label': label }, list, end);
+  const nearEnd = () => node.scrollHeight - node.scrollTop - node.clientHeight < 80, down = () => { node.scrollTop = node.scrollHeight; };
+  let drawing = false, drawn = false, fresh = seenTo[key] ?? null;
+  const finish = (n, m) => { n.done = true; n.querySelector(':scope > .acts')?.remove(); if (['user', 'assistant'].includes(m.role) && m.text) n.append(actsFor(m)); addPics(n.body, m, where); };
+  // Pictures wait until an answer is complete, so they are not fetched again with every word.
+  const settle = () => { const m = feeds[key].messages.findLast(x => x.role === 'assistant'), n = [...list.querySelectorAll('.assistant')].at(-1); if (m && n && !n.done) { fillMessage(n.body, m, open, home); finish(n, m); } };
+  // Small steps of a thread gather in one card. The last three show until you ask for all.
+  const steps = () => { for (const s of list.querySelectorAll('.steps')) { const doing = feeds[key].busy && s === list.lastElementChild, all = [...s.querySelectorAll('.msg')]; all.forEach((n, i) => { const now = doing && i === all.length - 1; n.classList.toggle('doing', now); n.querySelector('svg').replaceWith(icon(now ? 'doing' : 'did')); }); } };
+  function step(n) {
+    let s = list.lastElementChild;
+    n.prepend(icon('did'));
+    if (!s?.matches('.steps')) list.append(s = el('div.steps'));
+    const b = s.querySelector('.more') || el('button.link.more', { onclick: () => { s.classList.toggle('all'); say(); } }), say = s.say ||= () => { const k = s.querySelectorAll('.msg').length; b.hidden = k < 4; b.textContent = s.classList.contains('all') ? 'Show less' : `Show all ${k}`; };
+    s.append(n, b);
+    say();
+  }
+  const add = (m, i) => {
+    const stay = nearEnd(), n = el(`div.msg.${m.role}`), body = n.body = el('div.body'), before = feeds[key].messages.slice(0, i).findLast(x => x.role === 'assistant');
+    n.append(body);
+    if (m.role === 'assistant' && before?.app && m.app && before.app !== m.app) n.prepend(appTag(m.app)); // the thread moved to the other app
+    list.querySelector('.empty')?.remove();
+    if (m.role === 'user') { list.querySelector('.divide')?.remove(); if (i >= (fresh ?? Infinity)) fresh = null; }
+    if (i === fresh && m.role !== 'user') list.append(el('div.divide', { role: 'separator', 'aria-label': 'New messages' }, 'New'));
+    fillMessage(body, m.role === 'summary' ? { ...m, open: feeds[key].messages.length === 1 } : m, open, home);
+    if (m.role === 'note' && home?.tid && m.text.length < 200 && !m.text.includes('\n') && m.text !== 'Stopped.') step(n); else list.append(n);
+    if (m.role === 'user' && home?.tid && (m.chat || i === 0)) n.append(el('div.under', {}, 'From project chat'));
+    if (m.role === 'started') countReplies(m);
+    if (m.role !== 'assistant' || !feeds[key].busy || m !== feeds[key].messages.at(-1)) finish(n, m);
+    if (stay || m.role === 'user') down();
+  };
+  // Under the message that started them: how many threads answered it.
+  function countReplies(m) {
+    const from = [...list.querySelectorAll('.user')].at(-1);
+    if (!from) return;
+    const tids = from.tids ||= [], b = from.querySelector('.under button') || el('button.link', { onclick: () => open(tids.length === 1 ? tids[0] : null, b) });
+    if (!tids.includes(m.tid)) tids.push(m.tid);
+    b.textContent = tids.length === 1 ? '1 reply' : `${tids.length} replies`;
+    if (!b.isConnected) from.append(el('div.under', {}, b));
+  }
+  const draw = () => {
+    const top = drawn && !nearEnd() ? node.scrollTop : null;
+    drawn = true;
+    list.replaceChildren();
+    const all = feeds[key].messages;
+    if (fresh !== null && !all.slice(fresh).some(m => m.role !== 'user')) fresh = null;
+    if (!all.length) { const [head, text] = empty(); list.append(el('p.empty', {}, el('b', {}, head), text)); }
+    all.forEach(add);
+    steps();
+    node.scrollTop = top ?? (all.length === 1 && !home?.tid ? 0 : node.scrollHeight);
+    if (node.isConnected) markSeen(key);
+  };
+  // What a thread's pictures are depends on its changes, so look again when those change.
+  const again = () => [...list.querySelectorAll('.msg')].forEach((n, i) => { if (n.done) addPics(n.body, feeds[key].messages[i], where); });
+  return { node, draw, down, on(e) {
+    const stay = nearEnd();
+    if (e.type === 'focus') return markSeen(key);
+    if (e.type === 'patch' && 'changes' in e.fields) again();
+    if (e.type === 'msg') { if (e.msg.role !== 'assistant') settle(); if (!document.hasFocus() && fresh === null) fresh = feeds[key].messages.length - 1; add(e.msg, feeds[key].messages.length - 1); steps(); markSeen(key); }
+    if (e.type === 'patch' && e.fields.messages) draw();
+    if (e.type === 'patch' && 'busy' in e.fields) { if (!e.fields.busy) settle(); steps(); }
+    if (e.type === 'delta' && !drawing) { drawing = true; requestAnimationFrame(() => {
+      drawing = false;
+      const stay = nearEnd(), m = feeds[key]?.messages.findLast(x => x.role === 'assistant'), n = [...list.querySelectorAll('.assistant')].at(-1);
+      if (m && n) { fillMessage(n.body, m, open, home); n.done = false; if (!feeds[key].busy) settle(); }
+      if (stay) down();
+    }); }
+    if (stay && e.type === 'patch') requestAnimationFrame(down);
+  } };
+}
+// Under the newest message while something works: moving dots, a word and how long it has been.
+const began = {};
+function workingLine(key) {
+  const node = el('div.doing-now', { role: 'status' }), time = el('span', { 'aria-hidden': 'true' });
+  const draw = () => {
+    const f = feeds[key], on = f.busy && f.state !== 'queued';
+    if (on) began[key] ||= f.messages.findLast(m => m.role === 'user' && m.at)?.at || Date.now(); else delete began[key];
+    node.hidden = !f.busy;
+    if (node.hidden) return node.replaceChildren();
+    if (!node.children.length || node.on !== on) { node.on = on; node.replaceChildren(dots(), on ? 'Working' : 'Waiting for its turn', ...(on ? [time] : [])); }
+    if (on) time.textContent = lasted(Date.now() - began[key]);
+  };
+  draw();
+  return { node, draw };
+}
+
+// ---------- small windows that open from a button ----------
+let shutPop = null;
+function pop(from, label, ...kids) {
+  if (shutPop?.from === from && Date.now() - shutPop.at < 250) return; // the click that closed it
+  const n = el('div.pop', { popover: 'auto', role: 'dialog', 'aria-label': label }, ...kids);
+  document.body.append(n);
+  n.addEventListener('toggle', e => { if (e.newState === 'closed') { shutPop = { from, at: Date.now() }; from.setAttribute('aria-expanded', 'false'); n.remove(); } });
+  n.showPopover();
+  from.setAttribute('aria-expanded', 'true');
+  const a = from.getBoundingClientRect(), b = n.getBoundingClientRect();
+  const below = a.bottom + 4 + b.height < innerHeight - 8, left = a.left + b.width < innerWidth - 8 ? a.left : a.right - b.width;
+  n.style.top = `${Math.max(8, below ? a.bottom + 4 : Math.max(8, a.top - 4 - b.height))}px`;
+  n.style.left = `${Math.max(8, Math.min(left, innerWidth - b.width - 8))}px`;
+  n.querySelector('button:enabled, select:enabled')?.focus({ focusVisible: false });
+  return n;
+}
+const pick1 = (label, act, cls = '') => el(`button${cls}`, { onclick: e => { e.currentTarget.closest('.pop').hidePopover(); act(); } }, ...[label].flat());
+const more = (label, items, cls = '') => { const b = el(`button.quiet.icon${cls}`, { 'aria-label': label, title: label, 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: () => pop(b, label, ...items().filter(Boolean)) }, icon('more')); return b; };
+
+// ---------- choosing an app, model and effort ----------
+// apps lists what to offer; auto adds an "Automatic" choice. Shown as a few words under the message bar.
+function picker(apps, { label = 'Model', auto, onchange } = {}) {
+  const model = el('select', { onchange: () => { efforts(); mark(); onchange?.(); } }), effort = el('select', { onchange: () => { mark(); onchange?.(); } });
+  const value = () => { const [app, ...id] = model.value.split('|'); return { app: app || '', model: id.join('|'), effort: effort.value }; };
+  const effortL = el('label', {}, 'Effort', effort);
+  const efforts = want => {
+    const v = value(), m = engines[v.app]?.models.find(x => x.id === v.model), list = m?.efforts || [], keep = want ?? v.effort;
+    effort.replaceChildren(...(list.length ? [...(m.defaultEffort ? [] : [['', 'model default']]), ...list.map(e => [e, e])] : [['', '—']]).map(([a, b]) => new Option(b, a)));
+    effort.value = list.includes(keep) ? keep : list.includes(m?.defaultEffort) ? m.defaultEffort : effort.options[0].value;
+    effortL.hidden = !list.length; // nothing to choose
+  };
+  const node = el('button.quiet.using', { 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => pop(node, label, el('div.fields', {}, el('label', {}, label, model), effortL)) });
+  const mark = () => {
+    const v = value(), name = v.app ? modelName(v.app, v.model) : auto ? 'Automatic' : 'Pick a model';
+    node.replaceChildren(...[v.app && apps.length > 1 && appTag(v.app), el('span', {}, name), v.effort && el('i', {}, v.effort)].filter(Boolean));
+    node.setAttribute('aria-label', `${label}: ${[v.app && names[v.app], name, v.effort && `${v.effort} effort`].filter(Boolean).join(', ')}. Change`);
+  };
+  const draw = want => {
+    const keep = want ? `${want.app}|${want.model}` : model.value;
+    model.replaceChildren(...(auto ? [new Option('Automatic', '')] : []), ...apps.flatMap(a => { const o = engines[a].models.map(m => new Option(m.name, `${a}|${m.id}`)); return apps.length > 1 && o.length ? [el('optgroup', { label: names[a] }, ...o)] : o; }));
+    if (!model.options.length) model.append(new Option('—', ''));
+    if ([...model.options].some(o => o.value === keep)) model.value = keep;
+    node.disabled = model.options.length < 2 && !model.value;
+    efforts(want?.effort);
+    mark();
+  };
+  return { node, value, draw };
+}
+
+// ---------- the message bar ----------
+// What you typed and the photos you added stay with their conversation, also when you look at another one or refresh.
+const drafts = new Map();
+function draftOf(key) {
+  if (!drafts.has(key)) {
+    const d = { text: sessionStorage.getItem(`text:${key}`) || '', photos: [], reading: 0, redraw() {} };
+    try { d.photos = JSON.parse(sessionStorage.getItem(`photos:${key}`) || '[]').map(x => ({ ...x, blob: new Blob([Uint8Array.from(atob(x.data), c => c.charCodeAt(0))], { type: x.type }) })); } catch { /* start without them */ }
+    d.saveText = () => (d.text ? sessionStorage.setItem(`text:${key}`, d.text) : sessionStorage.removeItem(`text:${key}`));
+    // Returns false when the photos are too large to keep through a refresh.
+    d.savePhotos = () => { try { sessionStorage.removeItem(`photos:${key}`); if (d.photos.length) sessionStorage.setItem(`photos:${key}`, JSON.stringify(d.photos.map(({ blob, ...x }) => ({ ...x, type: blob.type })))); return true; } catch { return false; } };
+    drafts.set(key, d);
+  }
+  return drafts.get(key);
+}
+// `can` says why sending is not possible right now, or ''. `sees` says whether the chosen model can look at photos.
+function composer({ key, who, apps, pick, busy, can, send, stop, placeholder, sees = () => true }) {
+  let problem = '', confirm = null;
+  const d = draftOf(key);
+  const box = el('textarea', { rows: 1, 'aria-label': `Message ${who}`, placeholder, value: d.text, title: 'Enter sends, Shift+Enter adds a line' });
+  const keyBox = el('input', { type: 'checkbox', onchange: () => draw() }), keyText = el('span'), keyWarn = el('div.warn', {}, keyText, el('label', {}, keyBox, ' I understand, let me send anyway'));
+  const ask = el('div.warn', { hidden: true }), status = el('div.status', { role: 'status' }), notice = el('div.notice', { hidden: true });
+  const stopB = el('button.primary.icon', { title: 'Stop', 'aria-label': `Stop ${who}`, onclick: () => { stop(); box.focus(); } }, icon('stopped')), sendB = el('button.primary.icon', { title: 'Send', 'aria-label': `Send to ${who}`, onclick: () => go() }, icon('send'));
+  const strip = el('div.adding', { role: 'group', 'aria-label': 'Photos to send' }), file = el('input', { type: 'file', multiple: true, hidden: true, accept: 'image/png,image/jpeg,image/webp,image/gif,image/bmp', onchange: () => { addPhotos([...file.files]); file.value = ''; } });
+  const attach = el('button.quiet.icon', { title: 'Add photos. You can also paste or drop them here.', 'aria-label': `Add photos to the message to ${who}`, onclick: () => file.click() }, icon('plus'));
+  const ring = el('button.quiet.ring', { 'aria-haspopup': 'dialog', 'aria-expanded': 'false', onclick: () => pop(ring, 'Limits', limitsBox()) });
+  async function addPhotos(list) {
+    problem = '';
+    const room = MAX_PHOTOS - d.photos.length - d.reading, over = list.length > room, errors = [];
+    list = list.slice(0, Math.max(0, room));
+    d.reading += list.length;
+    draw();
+    for (const f of list) { try { const x = await readyPhoto(f); d.photos.push(x); if (x.note) errors.push(x.note); } catch (e) { errors.push(e.message); } d.reading--; }
+    if (over) errors.push(`The most is ${MAX_PHOTOS} photos per message.`);
+    if (!d.savePhotos()) errors.push('These photos are large, so refreshing the window would drop them.');
+    problem = errors.join('\n');
+    d.redraw();
+    draw();
+  }
+  function drawStrip() {
+    strip.hidden = !d.photos.length;
+    strip.replaceChildren(...d.photos.map((x, n) => {
+      const url = URL.createObjectURL(x.blob), img = el('img', { alt: x.name, src: url, onload: () => { URL.revokeObjectURL(url); fitPic({ node: img, w: x.w, h: x.h }, 70, 70); } });
+      return el('div', { title: `${x.name}, ${x.w} × ${x.h} pixels` }, el('span.view', {}, img), el('button', { 'aria-label': `Remove ${x.name}`, onclick: () => { d.photos = d.photos.filter(y => y !== x); d.savePhotos(); problem = ''; d.redraw(); (strip.querySelectorAll('button')[Math.min(n, d.photos.length - 1)] || box).focus(); } }, icon('failed')));
+    }));
+  }
+  async function go(force) {
+    if (sendB.disabled && !force) return;
+    const text = box.value, going = d.photos;
+    sendB.disabled = true;
+    const r = await send({ text, photos: going.map(x => x.data), keyOk: keyBox.checked, force });
+    problem = r.error && r.reason !== 'limits' ? r.error : '';
+    confirm = r.reason === 'limits' ? r.error : null;
+    if (!r.error) { if (d.text === text) { d.text = ''; d.saveText(); } d.photos = d.photos.filter(x => !going.includes(x)); d.savePhotos(); }
+    d.redraw();
+    draw();
+  }
+  function draw() {
+    const why = can() || (d.photos.length && !sees() ? 'This model cannot look at photos. Pick another one, or remove the photos.' : ''), warn = apps.map(a => engines[a]).filter(e => e.status === 'ready' && e.keyWarning).map(e => e.keyWarning).join('\n');
+    if (box.value !== d.text) box.value = d.text;
+    keyWarn.hidden = !warn;
+    keyText.textContent = warn;
+    ask.hidden = !confirm;
+    if (confirm) ask.replaceChildren(confirm, el('div.actions', {}, el('button', { onclick: () => go(true) }, 'Send anyway'), el('button.quiet', { onclick: () => { confirm = null; draw(); box.focus(); } }, 'Not now')));
+    sendB.disabled = !!why || busy() || d.reading > 0 || !(box.value.trim() || d.photos.length) || (!!warn && !keyBox.checked);
+    const had = document.activeElement === stopB || document.activeElement === sendB;
+    stopB.hidden = !busy(); sendB.hidden = busy();
+    if (had && !document.activeElement.offsetParent) box.focus();
+    status.className = problem ? 'status bad' : 'status';
+    const text = problem || (d.reading ? 'Reading photos…' : why || (busy() && box.value.trim() ? 'You can send this when the current reply is finished.' : ''));
+    if (status.textContent !== text) status.replaceChildren(...(problem ? [icon('warn')] : []), text);
+    drawRing(ring, pick.value().app ? [pick.value().app] : apps);
+    drawNotice(notice, apps);
+  }
+  d.redraw = () => { drawStrip(); draw(); };
+  box.addEventListener('input', () => { d.text = box.value; d.saveText(); problem = ''; confirm = null; draw(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } });
+  // Text wins when a program copies both, such as cells from a spreadsheet.
+  box.addEventListener('paste', e => { const list = [...e.clipboardData.files]; if (list.length && !e.clipboardData.getData('text/plain').trim()) { e.preventDefault(); addPhotos(list); } });
+  drawStrip();
+  const node = el('div.compose', {}, notice, keyWarn, ask, el('div.box', {}, strip, el('div.row', {}, file, attach, box, stopB, sendB)), el('div.below', {}, status, pick.node, ring));
+  node.addPhotos = addPhotos;
+  return { node, draw, box };
+}
+const modelSees = v => engines[v.app]?.models.find(m => m.id === v.model)?.sees !== false;
+const engineWait = app => { const e = engines[app]; return !e ? 'Pick a model.' : e.status === 'ready' ? '' : e.status === 'starting' ? 'Starting…' : e.notice; };
+const escStops = (node, busy, stop) => node.addEventListener('keydown', e => { if (e.key === 'Escape' && busy() && !document.querySelector('.pop, dialog[open]')) { e.stopPropagation(); stop(); } });
+
+// ---------- side by side ----------
+
+function sidePanel(side) {
+  const busy = () => feeds[side].busy, stop = () => api('chat.stop', { side }), work = workingLine(side);
+  const l = log(side, `${names[side]} conversation`, () => (engines[side].status === 'unavailable' ? [`${names[side]} is not available`, engines[side].notice] : [`Chat with ${names[side]}`, 'Send the same question to both apps to compare their answers.']), null, null, { side }, [work.node]);
+  const p = picker([side], { label: `${names[side]} model`, onchange: () => c.draw() });
+  const c = composer({ key: side, who: names[side], placeholder: `Message ${names[side]}`, apps: [side], pick: p, busy, stop, sees: () => modelSees(p.value()), can: () => (engines[side].status === 'unavailable' ? 'Not available' : engineWait(side)), send: b => api('chat.send', { side, ...b, ...p.value() }) });
+  const node = el(`section.${side}`, { 'aria-label': names[side] }, el('header.bar-top', {}, side === 'claude' && menuB(), el('div.name', {}, el('h1', {}, appTag(side))), el('button.quiet.push', { 'aria-label': `New ${names[side]} chat`, onclick: async () => { await api('chat.new', { side }); c.box.focus(); } }, icon('plus'), 'New chat')), l.node, c.node);
+  escStops(node, busy, stop);
+  requestAnimationFrame(() => l.draw());
+  p.draw(); c.draw();
+  live.push(e => {
+    if (e.key === side || e.type === 'focus') { l.on(e); if (e.key) c.draw(); }
+    if (e.key === side || e.type === 'second') work.draw();
+    if (e.key === `engine:${side}`) { if (e.fields.models) p.draw(); if (e.fields.notice) l.draw(); c.draw(); }
+  });
+  return node;
+}
+
+// ---------- the plain version of a reply ----------
+// Shown first, always as plain text. Facts the app knows itself come from its own data and not from the reply.
+
+const nothing = s => /^(nothing|none|no action)\b/i.test(s);
+// What the app says itself about work that did not finish.
+function ownWords(m) {
+  if (m.role !== 'thread' || m.paused) return null;
+  if (m.state === 'stopped') return { what: 'Stopped before finishing.', next: 'Nothing. Send this thread a message when you want it to carry on.' };
+  if (m.state === 'failed') return { what: `This did not finish.${m.text.length < 160 && !m.text.includes('\n') ? ` ${m.text}` : ''}`, next: 'Open the thread and send it a message to try again. If it fails again, pick another model there.' };
+  return null;
+}
+const realText = m => (m.role === 'assistant' ? m.text.replace(/\s*<plain>[^]*?(<\/plain>|$)/g, '') : m.text);
+// The parts of one reply: the plain version, then its details behind a link. Without a plain version, the whole reply.
+function replyParts(m, home) {
+  const key = home.tid ? `t:${home.tid}` : `p:${home.id}`, chat = feeds[key], tid = m.tid || home.tid, text = home.tid ? realText(m).replace(/<drawing>[^]*?(<\/drawing>|$)/g, '\n\n*Drawing…*\n\n') : realText(m);
+  const short = m.plain || ownWords(m), at = () => ({ id: home.id, ...(home.tid && { tid: home.tid }), n: chat.messages.indexOf(m) });
+  // What the app knows itself about the files, whatever the reply says.
+  const undone = m.none === 'asked', again = 'Open the thread and ask once more. If that does not help, pick a bigger model there.';
+  const fact = m.none && el(undone ? 'p.fact.asked' : 'p.fact', {}, undone ? 'Not done: this asked for file changes, but no files were changed.' : 'No files were changed.');
+  if (!short) {
+    const live = chat.busy && m === chat.messages.at(-1);
+    if (live || m.paused || text.length < 140) return [...blocks(text), ...(fact ? [fact] : [])];
+    const bad = el('span.bad', { role: 'alert' }), b = el('button.link', { onclick: async () => {
+      b.disabled = true; b.textContent = 'Simplifying…'; bad.textContent = '';
+      const warn = Object.values(engines).map(e => e.keyWarning).filter(Boolean).join('\n');
+      let r = warn && !window.confirm(`${warn}\n\nSimplify anyway?`) ? {} : await api('message.simplify', { ...at(), keyOk: true });
+      if (r.reason === 'limits') r = window.confirm(r.error) ? await api('message.simplify', { ...at(), keyOk: true, force: true }) : {};
+      b.disabled = false; b.textContent = 'Simplify'; bad.textContent = r.error || '';
+    } }, 'Simplify');
+    b.title = 'Makes a short plain version of this reply. Uses a little of your limit, once.';
+    return [...(fact ? [fact] : []), ...blocks(text), ...(undone ? [el('p.next', {}, el('b', {}, 'What you need to do: '), again)] : []), el('div.fold-line', {}, b, bad)];
+  }
+  const next = el('p.next'), full = el('div.rest', {}, ...blocks(text));
+  const same = [text, `${short.what} ${short.next}`, short.what].some((s, i, a) => i && s.trim() === a[0].trim()) || (!m.plain && (m.state === 'stopped' || short.what.includes(text)));
+  const draw = () => {
+    const t = tid && feeds[`t:${tid}`], last = t && (chat.messages.findLast(x => x.role === m.role && (m.role === 'assistant' || x.tid === tid)) === m), wait = last && toReview(t) && t.changes.files.length;
+    const own = wait ? `Look at the ${plural(wait, 'file change')}, then choose Apply or Discard.` : '', also = !nothing(short.next) ? short.next : own ? '' : undone ? again : short.next;
+    next.replaceChildren(el('b', {}, 'What you need to do: '), [own, also].filter(Boolean).join(' '));
+  };
+  if (tid) follow(`t:${tid}`, next, draw); else draw();
+  const b = el('button.link', { onclick: () => { m.show = full.hidden ? 'detail' : 'simple'; api('message.show', { ...at(), show: m.show }); fold(); } });
+  const fold = () => { full.hidden = m.show ? m.show !== 'detail' : !look.detail; b.textContent = full.hidden ? 'Show details' : 'Hide details'; b.setAttribute('aria-expanded', !full.hidden); };
+  fold();
+  return [...(fact ? [fact] : []), el('p', {}, short.what), next, ...(same ? [] : [el('div.fold-line', {}, b), full])];
+}
+
+// ---------- how the window is arranged ----------
+// Kept by the app, because the window itself starts fresh every time.
+const look = { panel: 43.4, tucked: false, detail: false, closed: [] };
+const saveLook = () => api('window.look', { look }), narrow = matchMedia('(max-width: 900px)');
+function applyLook() { document.documentElement.style.setProperty('--panel', `${look.panel}%`); document.body.classList.toggle('tucked', look.tucked); }
+function sidebar(on) {
+  if (narrow.matches) document.body.classList.toggle('drawer', on); else { look.tucked = !on; applyLook(); saveLook(); }
+  document.querySelector(on ? 'nav button' : 'main .menu')?.focus();
+}
+const menuB = () => el('button.quiet.icon.menu', { title: 'Show sidebar', 'aria-label': 'Show sidebar', onclick: () => sidebar(true) }, icon('side'));
+
+// ---------- limits ----------
+
+const WINDOWS = [['fiveHour', '5-hour'], ['weekly', 'Weekly']];
+function limitOf(app, key) {
+  const w = engines[app].limits[key], passed = w?.resetsAt && w.resetsAt * 1000 <= Date.now();
+  return { app, key, passed, known: !!w && !passed, percent: w?.percent, resetsAt: w?.resetsAt, label: WINDOWS.find(x => x[0] === key)[1] };
+}
+const tightest = apps => apps.flatMap(a => WINDOWS.map(([k]) => limitOf(a, k))).filter(x => x.known).sort((a, b) => b.percent - a.percent)[0];
+const meters = () => ['claude', 'codex'].map(app => {
+  const e = engines[app], read = Math.max(0, ...Object.values(e.limits).map(w => w.readAt || 0)), plan = e.plan && `${e.plan[0].toUpperCase()}${e.plan.slice(1)}`;
+  return el(`div.${app}`, {}, el('div.head', {}, appTag(app), el('span.meta', {}, e.status === 'unavailable' ? 'Not available' : [plan, read && `as of ${when(read)}`].filter(Boolean).join(', '))),
+    ...WINDOWS.map(([key, label]) => {
+      const { known, passed, percent, resetsAt } = limitOf(app, key), pct = known && Math.min(100, percent);
+      const bar = known ? el('div.bar', { role: 'meter', 'aria-label': `${names[app]} ${label} limit used`, 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, el('div.fill')) : el('div.bar.unknown');
+      if (known) bar.firstChild.style.width = `${pct}%`;
+      return el(known && percent >= 80 ? 'div.meter.high' : 'div.meter', {}, el('span', {}, label), bar, el('b', {}, known ? `${percent}% used` : 'Unknown'),
+        el('div.meta', {}, known ? (resetsAt ? `Resets ${when(resetsAt)}` : 'Reset time unknown') : passed ? 'Reset. Updates after a reply.' : app === 'claude' ? 'Shown after a reply.' : 'Not reported.'));
+    }));
+});
+const limitsBox = () => el('div.limits', { role: 'group', 'aria-label': 'Usage limits' }, ...meters());
+const usedText = t => (t ? `${names[t.app]} ${t.label.toLowerCase()} limit ${t.percent}% used` : 'limit not known yet');
+function drawLimits() {
+  document.querySelectorAll('.limits').forEach(n => n.replaceChildren(...meters()));
+  const b = document.querySelector('.use'), t = ['claude', 'codex'].map(a => tightest([a]));
+  b.replaceChildren(...['claude', 'codex'].map((a, i) => { const n = el(`span.app.${a}`, {}, t[i] ? `${t[i].percent}%` : '–'); n.title = names[a]; return n; }));
+  b.setAttribute('aria-label', `Limits: ${['claude', 'codex'].map((a, i) => (t[i] ? usedText(t[i]) : `${names[a]} not known yet`)).join(', ')}`);
+}
+// The small ring under a message bar: the fuller of the two limits of the app in use.
+function drawRing(b, apps) {
+  const t = tightest(apps.filter(a => engines[a])), pct = t ? Math.min(100, t.percent) : 0, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), round = 2 * Math.PI * 6;
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true');
+  for (const [cls, dash] of [['track', ''], ['used', `${round * pct / 100} ${round}`]]) { const c = document.createElementNS(svg.namespaceURI, 'circle'); for (const [k, v] of Object.entries({ class: cls, cx: 8, cy: 8, r: 6, transform: 'rotate(-90 8 8)', ...(dash && { 'stroke-dasharray': dash }) })) c.setAttribute(k, v); if (cls === 'track' || pct) svg.append(c); }
+  b.classList.toggle('high', pct >= 75);
+  b.replaceChildren(svg);
+  b.title = t ? `${usedText(t)}. Show limits` : 'Show limits';
+  b.setAttribute('aria-label', b.title);
+}
+// A slim line above the message bar from 75% on. Closed, it stays away until the next level or the next reset.
+function drawNotice(n, apps) {
+  const level = p => (p >= 100 ? 100 : p >= 90 ? 90 : 75), id = x => `${x.app}|${x.key}|${level(x.percent)}|${Math.round((x.resetsAt || 0) / 3600)}`;
+  const t = apps.flatMap(a => WINDOWS.map(([k]) => limitOf(a, k))).filter(x => x.known && x.percent >= 75 && !look.closed.includes(id(x))).sort((a, b) => b.percent - a.percent)[0];
+  n.hidden = !t;
+  if (!t || n.now === `${id(t)}${t.percent}`) return;
+  n.now = `${id(t)}${t.percent}`;
+  n.replaceChildren(icon('warn'), el('span', {}, `${names[t.app]} ${t.label.toLowerCase()} limit: ${t.percent}% used${t.resetsAt ? `. Resets ${when(t.resetsAt)}` : ''}`),
+    el('button.quiet.icon', { title: 'Close', 'aria-label': 'Close this notice', onclick: () => { look.closed = [...look.closed, id(t)].slice(-12); saveLook(); n.now = ''; live.forEach(f => f({ type: 'tick' })); document.querySelector('.compose textarea')?.focus(); } }, icon('failed')));
+}
+
+// ---------- a project ----------
+
+const threadsOf = p => p.threadIds.map(t => feeds[`t:${t}`]).filter(Boolean);
+const hue = id => `hue${[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 6}`;
+const projectIcon = id => { const i = icon('project'); i.classList.add(hue(id)); return i; };
+async function removeProject(p) {
+  if (!window.confirm(`Delete the project “${p.name}”? Its chat, threads, unapplied changes and undo history are removed from this app for good.${p.folder ? ' Your real folder is not touched.' : ''}`)) return;
+  const r = await api('project.remove', { id: p.id });
+  if (r.error) window.alert(r.error);
+}
+const projectMenu = p => [p.folder ? pick1([icon('folder'), el('span', {}, 'Open folder')], () => api('project.open', { id: p.id })) : el('p.meta', {}, 'No folder. Threads can only answer in chat.'), p.folder && el('p.meta.where', {}, p.folder),
+  pick1([icon('gear'), 'Context and settings'], () => show({ name: 'project', id: p.id, open: true, tab: 'context' })), pick1([icon('failed'), 'Delete project…'], () => removeProject(p), '.danger')];
+const crumb = (title, back, label, ...end) => el('div.crumb', {}, el('button.quiet.icon', { title: label, 'aria-label': label, onclick: back }, icon('back')), el('h2', { title }, title), ...end);
+
+function projectView(id) {
+  const key = `p:${id}`, p = feeds[key], main = document.querySelector('main'), busy = () => p.busy, stop = () => api('project.stop', { id }), work = workingLine(key);
+  const split = el('div.split'), body = el('div.part');
+  let part = {}, opener = null;
+  main.className = '';
+  view.open ??= !!(view.tid || view.page || view.tab) || main.clientWidth >= 1100;
+  const goTo = v => { Object.assign(view, { tid: null, tab: null, page: null, review: false, open: true }, v); drawPanel(); };
+  const open = (tid, from, review = false) => { if (tid && !feeds[`t:${tid}`]) return; opener = from; goTo({ tid, review }); panel.focus(); };
+  const hide = () => { view.open = false; drawPanel(); (opener?.isConnected ? opener : panelB).focus(); };
+
+  const l = log(key, 'Project chat', () => ['What do you want done?', 'Describe it below, all in one message if you like. It is split into threads, and each one gets a fitting app, model and effort.'], open, p.folder && { id }, { id }, [work.node]);
+  const pick = picker(['claude', 'codex'], { label: 'Who plans the work', auto: true, onchange: () => { api('project.coordinator', { id, ...pick.value() }); c.draw(); } });
+  const c = composer({ key, who: 'this project', apps: ['claude', 'codex'], pick, busy, stop, sees: () => modelSees(pick.value()), placeholder: 'What should we work on?',
+    can: () => { const w = ['claude', 'codex'].map(engineWait); return w.includes('Starting…') ? 'Starting…' : w.includes('') ? '' : w.join('\n'); }, send: b => api('project.send', { id, ...b }) });
+  const panelB = el('button.quiet.icon', { title: 'Threads and context', 'aria-label': 'Threads and context', onclick: () => (view.open ? hide() : (opener = null, view.open = true, drawPanel(), panel.focus())) }, icon('panel'));
+  const chat = el('section.chat', { 'aria-label': 'Project chat' }, el('header.bar-top', {}, menuB(), el('div.name', {}, projectIcon(id), el('h1', { title: p.name }, p.name)), more('Project menu', () => projectMenu(p)),
+    el('button.quiet.icon.push', { title: 'Context and settings', 'aria-label': 'Context and settings', onclick: e => { opener = e.currentTarget; goTo({ tab: 'context' }); panel.focus(); } }, icon('gear')), panelB), l.node, c.node);
+
+  // The panel on the right: threads or context, with a line to drag for its width.
+  const tab = (name, label) => el('button', { onclick: () => goTo({ tab: name }) }, label), tabs = [tab('threads', 'Threads'), tab('context', 'Context')];
+  const fullB = el('button.quiet.icon.wider.push', { onclick: () => { view.full = !view.full; drawPanel(); } });
+  const panel = el('section.panel', { 'aria-label': 'Threads and context', tabIndex: -1 }, el('header.bar-top', {}, el('button.quiet.icon.back', { title: 'Back to the chat', 'aria-label': 'Back to the chat', onclick: hide }, icon('back')), el('div.tabs', { role: 'group', 'aria-label': 'Show' }, ...tabs), fullB, el('button.quiet.icon.shut', { title: 'Hide panel', 'aria-label': 'Hide panel', onclick: hide }, icon('panel'))), body);
+  const grip = el('div.grip', { role: 'separator', tabIndex: 0, 'aria-label': 'Panel width', 'aria-orientation': 'vertical', 'aria-valuemin': 25, 'aria-valuemax': 75 });
+  const width = x => { look.panel = Math.max(25, Math.min(75, Math.round(x * 10) / 10)); applyLook(); grip.setAttribute('aria-valuenow', Math.round(look.panel)); };
+  grip.addEventListener('pointerdown', e => { grip.setPointerCapture(e.pointerId); grip.classList.add('on'); e.preventDefault(); });
+  grip.addEventListener('pointermove', e => { if (!grip.classList.contains('on')) return; const r = split.getBoundingClientRect(); width((r.right - e.clientX) / r.width * 100); });
+  for (const end of ['pointerup', 'pointercancel']) grip.addEventListener(end, () => { grip.classList.remove('on'); saveLook(); });
+  grip.addEventListener('dblclick', () => { width(43.4); saveLook(); });
+  grip.addEventListener('keydown', e => { const d = { ArrowLeft: 2, ArrowRight: -2 }[e.key]; if (d) { e.preventDefault(); width(look.panel + d); saveLook(); } });
+  width(look.panel);
+  panel.addEventListener('keydown', e => { if (e.key !== 'Escape' || document.querySelector('.pop, dialog[open]')) return; e.stopPropagation(); if (view.review) part.review(false); else hide(); });
+
+  function drawPanel() {
+    keepView();
+    part = {};
+    const context = view.tab === 'context' || !!view.page;
+    split.classList.toggle('open', !!view.open); split.classList.toggle('full', !!view.full);
+    panelB.setAttribute('aria-expanded', !!view.open);
+    tabs.forEach((b, i) => b.setAttribute('aria-pressed', context === !!i));
+    fullB.replaceChildren(icon(view.full ? 'shrink' : 'expand')); fullB.title = fullB.ariaLabel = view.full ? 'Show the chat too' : 'Full width';
+    body.replaceChildren();
+    if (!view.open) return;
+    if (view.tid && feeds[`t:${view.tid}`]) part = threadPanel(id, view.tid, body, () => { goTo({}); panel.focus(); });
+    else part = ({ refs: refsPage, pictures: picturesPage, files: filesPage }[view.page] || (context ? contextPage : threadList))(p, body, goTo);
+  }
+
+  split.append(chat, grip, panel);
+  main.replaceChildren(split);
+  escStops(chat, busy, stop);
+  l.draw(); pick.draw(p.coordinator || { app: '', model: '' }); c.draw(); drawPanel();
+  live.push(e => {
+    if (e.type === 'redraw') l.draw();
+    if (e.key === key || e.type === 'focus') { l.on(e); if (e.key) c.draw(); }
+    if (e.key === key || e.type === 'second') work.draw();
+    if (e.type === 'tick') c.draw();
+    if (e.key?.startsWith('engine:')) { if (e.fields.models) pick.draw(p.coordinator || undefined); c.draw(); }
+    part.on?.(e);
+  });
+}
+
+// Every thread, by what it needs from you.
+function threadList(p, root, goTo) {
+  const box = el('div.form', { tabIndex: -1 });
+  const row = t => keyed(t.id, el('button.trow', { title: t.reason || '', onclick: () => goTo({ tid: t.id }) }, el('b', {}, t.title), sign(t), el('span.last', {}, latest(t)), el('span.when', {}, ago(lastAt(t))),
+    el('span.who', {}, ...using(t.app, t.model, t.effort), t.reason && ` · ${t.reason}`)));
+  const draw = () => {
+    const list = threadsOf(p).reverse(), groups = [['Needs you', list.filter(waiting)], ['Working', list.filter(t => !waiting(t) && active(t))], ['Finished', list.filter(t => !waiting(t) && !active(t))]].filter(g => g[1].length);
+    redraw(box, ...(list.length ? groups.flatMap(([name, ts]) => [el('h3', {}, name), ...ts.map(row)]) : [el('p.empty', {}, el('b', {}, 'No threads yet'), 'Each piece of work gets its own thread here, with its app, model and progress.')]));
+  };
+  root.replaceChildren(box);
+  draw();
+  return { on: e => { if (e.type === 'tick' || (e.type === 'patch' && (e.key === p.key || e.key === `p:${p.id}`)) || (e.key?.startsWith('t:') && e.type !== 'delta' && p.threadIds.includes(e.key.slice(2))) || e.fields?.models) draw(); } };
+}
+
+function contextPage(p, root, goTo) {
+  const id = p.id, links = el('div.links');
+  const drawLinks = () => {
+    const check = toCheck(p), open = threadsOf(p).filter(toReview).length, link = (page, ic, label, end) => keyed(page, el('button', { onclick: () => goTo({ page }) }, icon(ic), label, end));
+    redraw(links, ...[link('files', 'files', 'Files changed', open > 0 && el('span.state.review', {}, `${open} to review`)), p.folder && link('pictures', 'image', 'Pictures'), link('refs', 'find', 'References', check > 0 && el('span.state.review', {}, `${check} to review`))].filter(Boolean));
+  };
+  const area = (label, value, rows, hint) => { const n = el('textarea', { rows, value, id: `d${label.length}` }); return [n, el('label', { htmlFor: n.id }, label), n, hint && el('p', {}, hint)]; };
+  const [goal, ...g] = area('Goal', p.goal, 2), [ins, ...i] = area('Instructions', p.instructions, 4, 'Every thread follows these.'), [note, ...n] = area('Where things stand', p.note, 4, 'Background that every thread is told. Keep it up to date as things change.');
+  const [only, ...o] = area('Only copy these subfolders (optional)', p.only.join('\n'), 2, 'One per line, such as Assets/Scripts. Leave empty to copy the whole folder.');
+  const tick = (on, title, text) => { const b = el('input', { type: 'checkbox', checked: on }); return [b, el('label.switch', {}, b, el('span', {}, el('b', {}, title), text))]; };
+  const [art, artL] = tick(p.checkArt !== false, 'Let threads check their drawings', 'After drawing a picture, a thread looks at the result once and can fix it. This uses some extra limit.');
+  const [find, findL] = tick(p.autoRefs !== false, 'Find reference pictures by itself', 'When a picture is needed to see what something looks like, the app searches the web with Codex, at most once per message you send. You still choose what to keep.');
+  const msg = el('span.status', { role: 'status' });
+  const save = el('button.primary', { onclick: async () => { save.disabled = true; const r = await api('project.update', { id, goal: goal.value, instructions: ins.value, note: note.value, only: only.value.split('\n'), checkArt: art.checked, autoRefs: find.checked }); save.disabled = false; msg.className = r.error ? 'status bad' : 'status'; msg.textContent = r.error || 'Saved.'; } }, 'Save');
+  root.replaceChildren(el('div.form', { oninput: () => { msg.textContent = ''; } }, links, ...[...g, ...i, ...n, ...(p.folder ? o : []), findL, p.folder && artL].filter(Boolean), el('div.danger-zone', {}, el('button.danger', { onclick: () => removeProject(p) }, 'Delete project…'))), el('div.foot', {}, msg, save));
+  drawLinks();
+  return { on: e => { if (e.fields?.finds || (e.fields && 'changes' in e.fields)) drawLinks(); } };
+}
+const toContext = goTo => () => goTo({ tab: 'context' });
+
+// The files every thread has changed. Each one opens that thread's review.
+function filesPage(p, root, goTo) {
+  const box = el('div.form');
+  const draw = () => {
+    const list = threadsOf(p).filter(t => t.changes?.files.length).reverse().sort((a, b) => toReview(b) - toReview(a)), look = t => goTo({ tid: t.id, review: true });
+    redraw(box, ...(list.length ? list.map(t => el('div.files-of', {}, el('div.line', {}, keyed(t.id, el('button.link', { onclick: () => look(t) }, t.title)), toReview(t) ? chip('review') : el('span.state.done', {}, icon('done'), 'Applied')),
+      el('ul', {}, ...t.changes.files.map(f => el('li', {}, keyed(`${t.id}${f.path}`, el('button', { title: f.path, onclick: () => look(t) }, el('span', {}, f.path), el(`span.kind.${f.kind}`, {}, f.kind))))))))
+      : [el('p.empty', {}, el('b', {}, 'No changes yet'), 'Files that threads change are listed here for you to review.')]));
+  };
+  root.replaceChildren(crumb('Files changed', toContext(goTo), 'Back to context'), box);
+  draw();
+  return { on: e => { if (e.fields && 'changes' in e.fields) draw(); } };
+}
+
+// Every picture in the folder. Each one is only read when it scrolls into view.
+function picturesPage(p, root, goTo) {
+  const id = p.id, grid = el('div.grid'), count = el('span.meta', { role: 'status' }, 'Looking for pictures…'), find = el('input', { type: 'text', 'aria-label': 'Find by name', placeholder: 'Find by name' });
+  root.replaceChildren(crumb('Pictures', toContext(goTo), 'Back to context'), el('div.form', {}, el('div.find', {}, find, count), grid));
+  (async () => {
+    const r = await api('project.images', { id });
+    if (r.error) { count.textContent = ''; return grid.replaceWith(el('p.bad', {}, r.error)); }
+    const draw = () => {
+      const want = find.value.trim().toLowerCase(), list = r.data.filter(f => f.path.toLowerCase().includes(want));
+      count.textContent = list.length > 1000 ? `First 1000 of ${list.length}` : plural(list.length, 'picture');
+      grid.replaceChildren(...list.slice(0, 1000).map(f => thumb({ id, path: f.path })));
+    };
+    find.addEventListener('input', draw);
+    if (r.data.length) draw(); else { find.remove(); count.textContent = `No PNG, JPEG, GIF, WebP or BMP pictures in ${p.only.length ? p.only.join(', ') : 'this folder'}.`; }
+  })();
+  return {};
+}
+
+// Look for pictures, review them, and see what you kept.
+function refsPage(p, root, goTo) {
+  const id = p.id, shown = new Map(), list = el('div'), none = el('p.empty', {}, el('b', {}, 'No references yet'), 'Pictures you find or add show up here. A thread only gets the ones you keep.'), bad = el('p.bad', { role: 'alert' });
+  const words = el('textarea', { rows: 3, id: 'rwords', placeholder: 'Toad: giant stone toad with a long tongue\nMax Elephant' }), forT = el('select', { id: 'rfor' }, new Option('Project chat', ''), ...threadsOf(p).reverse().map(t => new Option(t.title, t.id)));
+  const go = el('button.primary', { onclick: async () => {
+    const subjects = words.value.split('\n').map(l => { const k = l.indexOf(':'); return k < 0 ? { name: l, about: '' } : { name: l.slice(0, k), about: l.slice(k + 1) }; }).filter(x => x.name.trim());
+    bad.textContent = '';
+    if (subjects.length > 6) { bad.textContent = 'The most is 6 subjects at a time.'; return; }
+    go.disabled = true;
+    bad.textContent = await startFind(id, { subjects, tid: forT.value });
+    sync();
+  } }, 'Find references');
+  const sync = () => {
+    for (const f of p.finds) if (!shown.has(f.id)) { const c = findCard(id, f.id, true); shown.set(f.id, c); list.prepend(c.node); }
+    none.hidden = p.finds.some(f => f.state === 'searching' || openIn(f) || f.items.some(i => i.state === 'kept'));
+    go.disabled = p.finds.some(f => f.state === 'searching') || engines.codex.status !== 'ready';
+    if (engines.codex.status !== 'ready') bad.textContent = 'Searching for pictures needs Codex. The Setup page shows how to add it. You can still add your own photos.';
+  };
+  root.replaceChildren(crumb('References', toContext(goTo), 'Back to context'), el('div.form', {}, el('label', { htmlFor: 'rwords' }, 'What to look for'), words,
+    el('p', {}, 'One subject per line, up to 6. You can add a few words after a colon. Codex searches the web with only these words, and picks the best picture of each. This uses some of its limit.'),
+    el('div.actions', {}, go, el('label', { htmlFor: 'rfor' }, 'Show in'), forT), bad, el('div.reflist', {}, list, none)));
+  sync();
+  return { on: e => { if (e.key === `p:${id}` && e.fields?.finds) sync(); } };
+}
+
+function threadPanel(id, tid, root, back) {
+  const key = `t:${tid}`, t = feeds[key], busy = () => t.busy, stop = () => api('thread.stop', { id, tid }), work = workingLine(key);
+  const card = el('div.card', { role: 'group', 'aria-label': 'File changes' }), about = el('p.about.meta'), top = el('div'), changes = el('div.changes', { role: 'group', 'aria-label': 'Review' });
+  const l = log(key, 'Thread conversation', () => ['Nothing here yet', 'This thread has not started.'], null, feeds[`p:${id}`].folder && { id, tid }, { id, tid }, [okCard(id, tid), card, work.node]);
+  const pick = picker(['claude', 'codex'], { label: 'Model for this thread', onchange: () => c.draw() });
+  const c = composer({ key, who: 'this thread', placeholder: 'Reply in this thread', apps: ['claude', 'codex'], pick, busy, stop, sees: () => modelSees(pick.value()), can: () => (t.state === 'paused' ? 'Choose above whether to start this first.' : engineWait(pick.value().app)), send: b => api('thread.send', { id, tid, ...b, ...pick.value() }) });
+  let problem = '', sure = false, was = 0;
+  const pending = () => t.changes?.state === 'pending';
+
+  function drawTop() {
+    const info = () => [el('h3', {}, 'This thread'), el('p', {}, ...using(t.app, t.model, t.effort)), t.reason && el('p.meta', {}, t.reason), active(t) && pick1([icon('stopped'), 'Stop'], stop),
+      t.changes && pick1([icon('files'), pending() ? 'Review changes' : 'Show changed files'], () => review(true)), t.applied?.length > 0 && !busy() && pick1([icon('back'), 'Undo last Apply'], () => act('thread.undo'))];
+    const m = more('Thread menu', info), k = keyed('back', el('button.quiet.icon', { title: view.review ? 'Back to the thread' : 'All threads', 'aria-label': view.review ? 'Back to the thread' : 'All threads', onclick: () => (view.review ? review(false) : back()) }, icon('back')));
+    redraw(top, el('div.crumb', {}, k, el('h2', { title: t.title }, view.review ? `Changes in ${t.title}` : t.title), keyed('more', m), (t.state !== 'done' || undone(t)) && !view.review && sign(t)));
+    about.replaceChildren(...using(t.app, t.model, t.effort), t.reason ? ` · ${t.reason}` : '');
+    about.title = t.reason || '';
+  }
+  // The conversation, or in its place the review of what this thread changed.
+  function review(on) {
+    if (!view.review) was = l.node.scrollTop;
+    view.review = on && !!t.changes; sure = false;
+    keepView();
+    drawTop();
+    if (view.review) { drawChanges(); root.replaceChildren(top, changes); } else { root.replaceChildren(top, about, l.node, c.node); drawCard(); l.node.scrollTop = was; }
+    top.querySelector('button').focus({ focusVisible: false });
+  }
+  const act = async (name, body) => {
+    problem = ''; sure = false;
+    const buttons = [...root.querySelectorAll('.changes button, .card button')];
+    buttons.forEach(b => { b.disabled = true; });
+    const r = await api(name, { id, tid, ...body });
+    buttons.forEach(b => { b.disabled = false; });
+    problem = r.error || '';
+    if (!root.contains(top)) return; // something else is open by now
+    if (!r.error && ['thread.apply', 'thread.discard'].includes(name)) review(false); else { drawCard(); if (view.review) drawChanges(); }
+  };
+  // How the changes stand, at the end of the conversation.
+  function drawCard() {
+    const ch = t.changes, undo = t.applied?.length > 0;
+    card.hidden = !ch && !undo;
+    if (card.hidden) return;
+    const pics = ch ? ch.files.filter(f => IMAGE.test(f.path) && f.kind !== 'deleted').slice(0, 4) : [], moving = pics.find(f => t.sprites?.[f.path]?.frames > 1), list = ch ? ch.files.filter(f => !pics.includes(f)) : [];
+    redraw(card, ...[el('div.line', {}, el('b', {}, !ch ? 'Earlier changes are in your folder' : `${plural(ch.files.length, 'file')} changed`), ch && (pending() ? chip('review') : el('span.state.done', {}, icon('done'), 'Applied to your folder'))),
+      pics.length > 0 && el('div.pics', {}, ...pics.map(f => thumb({ id, tid, from: 'work', path: f.path }))),
+      list.length > 0 && el('ul', {}, ...list.slice(0, 4).map(f => el('li', { title: f.path }, f.path, el(`span.kind.${f.kind}`, {}, f.kind))), list.length > 4 && el('li', {}, `and ${list.length - 4} more`)),
+      problem && !view.review && el('p.bad', { role: 'alert' }, problem),
+      el('div.actions', {}, ch && keyed('review', el(pending() ? 'button.primary' : 'button', { onclick: () => review(true) }, pending() ? 'Review' : 'Show files')), moving && keyed('play', el('button', { onclick: () => inspect({ id, tid, path: moving.path }, t.sprites[moving.path]) }, icon('play'), 'Play')),
+        undo && keyed('undo', el('button.quiet', { disabled: busy(), onclick: () => act('thread.undo') }, 'Undo last Apply')))].filter(Boolean));
+  }
+  // A picture before and after, instead of lines of text.
+  const picRow = f => {
+    const side = (title, from) => { const info = el('div.meta'); return el('div', {}, el('h3', {}, title), thumb({ id, tid, from, path: f.path }, { caption: false, onload: p => { info.textContent = p.info; } }), info); };
+    return el('div.pair', {}, ...[f.kind !== 'added' && side(f.kind === 'deleted' ? 'Deleted' : 'Before', 'base'), f.kind !== 'deleted' && side(f.kind === 'added' ? 'New' : 'After', 'work'),
+      f.kind !== 'deleted' && el('div.closer', {}, el('button', { onclick: () => inspect({ id, tid, path: f.path }, t.sprites?.[f.path]) }, icon(t.sprites?.[f.path]?.frames > 1 ? 'play' : 'find'), t.sprites?.[f.path]?.frames > 1 ? 'Play and give feedback' : 'Look closer and give feedback'))].filter(Boolean));
+  };
+  const fileRow = f => {
+    if (IMAGE.test(f.path)) return el('details', { open: t.changes.files.filter(x => IMAGE.test(x.path)).length <= 8 }, el('summary', {}, f.path, el(`span.kind.${f.kind}`, {}, f.kind)), picRow(f));
+    const d = el('details', { ontoggle: async () => {
+      if (!d.open || d.done) return;
+      d.done = true;
+      const r = await api('thread.diff', { id, tid, path: f.path });
+      d.append(r.error ? el('p.bad', {}, r.error) : el('div.diff', { tabIndex: 0, role: 'region', 'aria-label': `Changes in ${f.path}` }, ...r.data.map(([k, s]) => el(`div.${{ '+': 'add', '-': 'del', '@': 'gap' }[k] || 'same'}`, {}, `${k === '@' ? ' ' : k} ${s}`))));
+    } }, el('summary', {}, f.path, el(`span.kind.${f.kind}`, {}, f.kind)));
+    return d;
+  };
+  const actions = el('div.actions');
+  // Discard sits apart from Apply and asks once more, because it cannot be undone.
+  function drawActions() {
+    if (pending() && sure) {
+      const keep = el('button', { onclick: () => { sure = false; drawActions(); } }, 'Keep them');
+      actions.replaceChildren(el('span', {}, 'Throw these changes away?'), el('button.danger.push', { disabled: busy(), onclick: () => act('thread.discard') }, 'Yes, discard'), keep);
+      return keep.focus();
+    }
+    // Apply sends the review you are looking at, so the app can refuse if the files changed since.
+    const seenReview = t.changes.review;
+    actions.replaceChildren(...[pending() && el('button.primary', { disabled: busy(), onclick: () => act('thread.apply', { review: seenReview }) }, icon('done'), 'Apply to your folder'),
+      pending() && el('button.quiet.push', { disabled: busy(), onclick: () => { sure = true; drawActions(); } }, 'Discard…')].filter(Boolean));
+    actions.hidden = !pending();
+  }
+  function drawChanges() {
+    const ch = t.changes;
+    changes.replaceChildren(...[el('div.scroll', {}, ...[el('div.meta', {}, pending() ? 'These are only in the copy. Your real folder has not changed.' : 'These are in your folder.'), ...ch.files.map(fileRow),
+      pending() && ch.skipped.length > 0 && el('div.meta', {}, `Not included: ${ch.skipped.slice(0, 12).join(', ')}${ch.skipped.length > 12 ? '…' : ''}`)].filter(Boolean)), problem && el('p.bad', { role: 'alert' }, problem), actions].filter(Boolean));
+    drawActions();
+  }
+  if (view.review && !t.changes) view.review = false;
+  drawTop(); pick.draw(t); c.draw(); drawCard();
+  root.replaceChildren(...(view.review ? [top, changes] : [top, about, l.node, c.node]));
+  l.draw();
+  if (view.review) drawChanges();
+  // With changes to review the card is at the end, so start at the answer above it once the page has settled.
+  requestAnimationFrame(() => { const n = [...l.node.querySelectorAll('.assistant')].at(-1); was = l.node.scrollTop = n && toReview(t) ? n.offsetTop - l.node.offsetTop - 12 : l.node.scrollHeight; });
+  return { review, on(e) {
+    if (e.type === 'redraw') l.draw();
+    if (e.key === key || e.type === 'focus') l.on(e);
+    if (e.key === key || e.type === 'second') work.draw();
+    if (e.key === key) {
+      if (e.type === 'patch') {
+        if (e.fields.app || e.fields.model) pick.draw(t);
+        if (view.review && !t.changes) review(false); else drawTop();
+        if ('changes' in e.fields || 'applied' in e.fields || 'busy' in e.fields) { drawCard(); if (view.review) { if ('changes' in e.fields) drawChanges(); else drawActions(); } }
+      }
+      c.draw();
+    }
+    if (e.type === 'tick') c.draw();
+    if (e.key?.startsWith('engine:')) { if (e.fields.models) { pick.draw(t); drawTop(); } c.draw(); }
+  } };
+}
+
+// ---------- pages ----------
+
+function page(title, ...kids) {
+  const main = document.querySelector('main');
+  main.className = '';
+  main.replaceChildren(el('section.whole', { 'aria-label': title }, el('header.bar-top', {}, menuB()), el('div.page', {}, el('div', {}, el('h1', {}, title), ...kids))));
+}
+function projectsPage() {
+  const list = Object.entries(feeds).filter(([k]) => k.startsWith('p:')).map(([, p]) => p);
+  page('Projects', el('div.links', {}, el('button', { onclick: () => show({ name: 'new' }) }, icon('plus'), 'New project')),
+    ...(list.length ? list.map(p => { const need = threadsOf(p).filter(waiting).length; return el('div.prow', {}, el('button', { onclick: () => show({ name: 'project', id: p.id }) }, projectIcon(p.id), el('span', {}, el('span', {}, p.name), el('div.meta', {}, [plural(p.threadIds.length, 'thread'), need > 0 && `${need} ${need === 1 ? 'needs' : 'need'} you`, p.folder || 'No folder'].filter(Boolean).join(' · ')))), more(`Menu for ${p.name}`, () => projectMenu(p))); }) : [el('p', {}, 'No projects yet. A project keeps its chat, threads and folder together.')]));
+}
+// What this PC still needs. It only shows official links and commands: you run them, and each program signs you in itself.
+let nodeVersion = '', portable = false;
+const TOOLS = [
+  ['claude', 'Claude Code', 'https://code.claude.com/docs/en/setup', 'claude auth login', 'Use your Claude account. API keys may be billed separately.'],
+  ['codex', 'Codex', 'https://learn.chatgpt.com/docs/codex/cli', 'codex login', 'Use your ChatGPT account.'],
+];
+function setupPage() {
+  const list = el('div.setup'), msg = el('span.status', { role: 'status' }), foot = el('div.foot');
+  const command = text => { const code = el('code', {}, text), b = el('button', { onclick: async () => { let ok = true; try { await navigator.clipboard.writeText(text); } catch { getSelection().selectAllChildren(code); ok = document.execCommand('copy'); } b.textContent = ok ? 'Copied' : 'Select it and press Ctrl+C'; setTimeout(() => { b.textContent = 'Copy'; }, 1800); } }, 'Copy'); return el('div.cmd', {}, code, b); };
+  const state = (kind, text) => el(`span.state.${kind}`, {}, kind === 'done' && icon('done'), text);
+  const draw = () => {
+    const up = TOOLS.filter(([k]) => engines[k].status === 'ready'), busy = TOOLS.some(([k]) => engines[k].status === 'starting');
+    const runtime = portable ? [] : [el('div', {}, el('div.line', {}, el('h2', {}, 'Node.js'), state('done', `Ready, version ${nodeVersion}`)))];
+    list.replaceChildren(...runtime, ...TOOLS.map(([k, name, link, login, how]) => {
+      const e = engines[k], steps = { install: [
+        el('p', {}, webLink(link, [`Install ${name} for Windows`]), ' using the official Windows instructions.'),
+        el('p', {}, 'Then open a new Command Prompt and run this to sign in.'),
+        command(login)],
+        login: [el('p', {}, `Open the Start menu, type cmd, open Command Prompt, paste this and press Enter. ${name} then opens its own sign-in.`), command(login), el('p', {}, how, ' ', webLink(link, ['Official page']))] }[e.need];
+      return el('div', {}, el('div.line', {}, el('h2', {}, name), e.status === 'ready' ? state('done', 'Ready') : e.status === 'starting' ? state('queued', 'Checking…') : state('review', { install: 'Not installed', login: 'Not signed in' }[e.need] || 'Not working')),
+        ...(e.status !== 'unavailable' ? [e.keyWarning && el('p', {}, e.keyWarning)].filter(Boolean) : steps || [el('p', {}, e.notice), el('p', {}, webLink(link, ['Official page']))]));
+    }));
+    msg.textContent = busy ? '' : up.length === 2 ? 'Everything is ready.' : up.length === 1 ? `You can start with ${up[0][1]} alone. It gets all the work.${up[0][0] === 'claude' ? ' Searching the web for reference pictures needs Codex.' : ' Very large changes work better with Claude Code.'}` : 'You need at least one of the two.';
+    const again = el('button', { disabled: busy, onclick: async () => { again.disabled = true; const r = await api('setup.check'); if (r.error) msg.textContent = r.error; } }, 'Check again');
+    foot.replaceChildren(msg, up.length < 2 ? again : '', ...(up.length ? [el('button.primary', { onclick: () => show({ name: 'new' }) }, Object.keys(feeds).some(k => k.startsWith('p:')) ? 'New project' : 'Make your first project')] : []));
+  };
+  page('Setup', el('p', {}, 'Choose Claude Code, Codex, or both. After signing in, select Check again.'),
+    list, foot, ...(portable ? [el('p', {}, `Tandem includes Node.js ${nodeVersion}. No separate Node.js installation is needed for Tandem.`)] : []));
+  draw();
+  live.push(e => { if (e.key?.startsWith('engine:')) draw(); });
+}
+function newProject() {
+  const name = el('input', { type: 'text', maxLength: 60, id: 'pname', autocomplete: 'off' }), folder = el('input', { type: 'text', id: 'pfolder', autocomplete: 'off', placeholder: 'C:\\Users\\you\\my-project' }), err = el('span.status.bad', { role: 'alert' });
+  const only = el('input', { type: 'text', id: 'ponly', autocomplete: 'off', placeholder: 'Assets/Scripts, Docs' });
+  const go = el('button.primary', { onclick: async () => {
+    go.disabled = true; err.textContent = '';
+    const r = await api('project.create', { name: name.value, folder: folder.value, only: only.value.split(',') });
+    go.disabled = false;
+    if (r.error) err.textContent = r.error; else show({ name: 'project', id: r.data });
+  } }, 'Create project');
+  const browse = el('button', { onclick: async () => { browse.disabled = true; const r = await api('folder.pick'); browse.disabled = false; if (r.data) folder.value = r.data; err.textContent = r.error || ''; } }, 'Browse…');
+  page('New project', el('label', { htmlFor: 'pname' }, 'Name'), name, el('label', { htmlFor: 'pfolder' }, 'Folder on this PC (optional)'), el('div.line', {}, folder, browse),
+    el('p', {}, 'Threads work on copies of this folder. Nothing in the real folder changes until you click Apply. Likely secret files, such as .env, and folders such as node_modules are left out of the copies.'),
+    el('label', { htmlFor: 'ponly' }, 'Only copy these subfolders (optional)'), only, el('p', {}, 'Useful when the folder is large. Separate them with commas.'), el('div.foot', {}, err, go));
+  document.querySelector('.page').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.type === 'text') go.click(); });
+  name.focus();
+}
+// Finds projects and threads by name, and threads by what was said in them.
+function search() {
+  const list = el('div'), box = el('input', { type: 'text', placeholder: 'Search projects and threads', 'aria-label': 'Search projects and threads', autocomplete: 'off' });
+  const d = el('dialog.search', { 'aria-label': 'Search', onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } }, box, list);
+  const draw = () => {
+    const want = box.value.trim().toLowerCase(), has = s => s.toLowerCase().includes(want), ps = Object.entries(feeds).filter(([k]) => k.startsWith('p:')).map(([, p]) => p), hits = [];
+    for (const p of ps) if (has(p.name)) hits.push([projectIcon(p.id), p.name, '', { name: 'project', id: p.id }]);
+    const ts = ps.flatMap(p => threadsOf(p).map(t => [p, t])).sort((a, b) => lastAt(b[1]) - lastAt(a[1]));
+    for (const [p, t] of ts) if (has(t.title)) hits.push([icon('thread'), t.title, p.name, { name: 'project', id: p.id, tid: t.id }]);
+    if (want.length > 2) for (const [p, t] of ts) if (!has(t.title) && t.messages.some(m => has(m.text))) hits.push([icon('thread'), t.title, `${p.name}, in its messages`, { name: 'project', id: p.id, tid: t.id }]);
+    list.replaceChildren(...(hits.length ? hits.slice(0, 40).map(([ic, title, more, v]) => el('button', { onclick: () => { d.close(); show(v); } }, ic, el('span', {}, title), more && el('span.meta', {}, more))) : [el('p.none.meta', {}, 'Nothing found.')]));
+  };
+  box.addEventListener('input', draw);
+  d.addEventListener('keydown', e => {
+    const all = [...list.querySelectorAll('button')], at = all.indexOf(document.activeElement), step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) { e.preventDefault(); (at + step < 0 ? box : all[Math.min(all.length - 1, at + step)])?.focus(); }
+    if (e.key === 'Enter' && e.target === box) { e.preventDefault(); all[0]?.click(); }
+  });
+  document.body.append(d);
+  draw();
+  d.showModal();
+}
+
+// ---------- navigation and live updates ----------
+
+const folded = JSON.parse(sessionStorage.getItem('folded') || '{}');
+const keepView = () => sessionStorage.setItem('view', JSON.stringify(view));
+let lastProject = '';
+function drawNav() {
+  const row = (k, label, act, { ic, end, now, menu, cls = '' } = {}) => el(`div.row${cls}${now ? '.now' : ''}`, {}, keyed(k, el('button', { title: label, 'aria-current': now ? 'page' : 'false', onclick: act }, typeof ic === 'string' ? icon(ic) : ic, el('span', {}, label), end)), menu && keyed(`${k}+`, more(`Menu for ${label}`, menu)));
+  const group = (k, label, rows) => [keyed(k, el('button.fold', { 'aria-expanded': !folded[k], onclick: () => { folded[k] = !folded[k]; sessionStorage.setItem('folded', JSON.stringify(folded)); drawNav(); } }, label, icon('turn'))), ...(folded[k] ? [] : rows)];
+  const mark = (cls, text) => el('span', {}, el(`span.mark${cls}`), el('span.sr', {}, text)), here = p => view.name === 'project' && view.id === p.id;
+  const ps = Object.entries(feeds).filter(([k]) => k.startsWith('p:')).map(([, p]) => p), pics = ps.find(p => p.id === lastProject && p.folder) || ps.find(p => p.folder);
+  const projects = ps.map(p => {
+    const ts = threadsOf(p), check = toCheck(p), n = ts.filter(waiting).length + (check > 0);
+    const end = n ? el('span.badge', { title: `${n} waiting for you`, 'aria-label': `${n} waiting for you` }, String(n)) : p.busy || ts.some(active) ? dots('Working') : unread(`p:${p.id}`) ? mark('.new', 'New messages') : null;
+    return row(`p${p.id}`, p.name, () => show({ name: 'project', id: p.id }), { ic: projectIcon(p.id), end, now: here(p), menu: () => projectMenu(p) });
+  });
+  const all = ps.flatMap((p, i) => threadsOf(p).map((t, j) => ({ p, t, at: lastAt(t) || -1e6 + i * 1000 + j }))).sort((a, b) => b.at - a.at), recent = all.filter((x, i) => i < 30 || waiting(x.t) || active(x.t));
+  const threads = recent.map(({ p, t }) => {
+    const v = { name: 'project', id: p.id, tid: t.id };
+    return row(`t${t.id}`, t.title, () => show(v), { cls: '.thread', end: waiting(t) ? mark('', states[kindOf(t)]) : active(t) ? dots(states[t.state]) : unread(`t:${t.id}`) ? mark('.new', 'New messages') : null,
+      menu: () => [el('p.meta', {}, `In ${p.name}`), el('p', {}, ...using(t.app, t.model, t.effort)), t.changes && pick1([icon('files'), toReview(t) ? 'Review changes' : 'Show changed files'], () => show({ ...v, review: true })), active(t) && pick1([icon('stopped'), 'Stop'], () => api('thread.stop', { id: p.id, tid: t.id })), pick1([icon('thread'), 'Open thread'], () => show(v))] });
+  });
+  redraw(document.querySelector('nav'), row('new', 'New project', () => show({ name: 'new' }), { ic: 'plus', now: view.name === 'new' }), row('search', 'Search', search, { ic: 'find' }), row('projects', 'Projects', () => show({ name: 'projects' }), { ic: 'project', now: view.name === 'projects' }),
+    row('chats', 'Side-by-side chats', () => show({ name: 'chats' }), { ic: 'columns', now: view.name === 'chats' }), row('setup', 'Setup', () => show({ name: 'setup' }), { ic: 'done', now: view.name === 'setup' }), ...(pics ? [row('pics', 'Pictures', () => show({ name: 'project', id: pics.id, page: 'pictures' }), { ic: 'image' })] : []),
+    ...(projects.length ? group('pinned', 'Your projects', projects) : []), ...(threads.length ? group('recent', 'Recent threads', threads) : []));
+}
+// Simple shows a short plain version of each reply first. Detailed shows the whole reply under it as well.
+function repliesBox() {
+  const node = el('div.panes', { role: 'group', 'aria-label': 'Replies' }), draw = () => redraw(node, ...[['Simple', false], ['Detailed', true]].map(([text, on]) => keyed(text, el('button', { 'aria-pressed': look.detail === on, onclick: () => { look.detail = on; saveLook(); draw(); live.forEach(f => f({ type: 'redraw' })); } }, text))));
+  draw();
+  return node;
+}
+function setTheme(v) { document.documentElement.dataset.theme = v; api('window.theme', { theme: v }); drawTheme(); }
+function drawTheme() {
+  document.querySelectorAll('.theme').forEach(fillTheme);
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.querySelector('aside')).backgroundColor; // the window's title bar
+}
+function fillTheme(n) {
+  const now = document.documentElement.dataset.theme;
+  redraw(n, ...['system', 'light', 'dark'].map(v => keyed(v, el('button', { 'aria-pressed': v === now || (v === 'system' && !['light', 'dark'].includes(now)), onclick: () => setTheme(v) }, v[0].toUpperCase() + v.slice(1)))));
+  return n;
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawTheme);
+function show(v) {
+  view = v;
+  live = [];
+  if (v.name === 'project' && feeds[`p:${v.id}`]) lastProject = v.id;
+  document.body.classList.remove('drawer');
+  keepView();
+  drawNav();
+  if (v.name === 'project' && feeds[`p:${v.id}`]) return projectView(v.id);
+  if (v.name === 'new') return newProject();
+  if (v.name === 'setup') return setupPage();
+  if (v.name === 'projects') return projectsPage();
+  const main = document.querySelector('main'), node = el('div.duo'), tabs = el('div.panes', { role: 'group', 'aria-label': 'Show' });
+  // In a narrow window only one of the two fits, and these switch between them.
+  const set = i => { node.dataset.pane = i; [...tabs.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
+  tabs.append(...['Claude', 'Codex'].map((n, i) => el('button', { onclick: () => set(i) }, n)));
+  main.className = '';
+  node.append(tabs, sidePanel('claude'), sidePanel('codex'));
+  main.replaceChildren(node);
+  set(0);
+}
+function receive(e) {
+  if (e.type === 'state') {
+    engines = e.engines; feeds = e.feeds; nodeVersion = e.node; portable = e.portable; Object.assign(look, e.look);
+    for (const k of Object.keys(feeds)) seenTo[k] ??= feeds[k].messages.length;
+    applyLook(); drawLimits(); drawTheme();
+    const first = Object.values(feeds).filter(f => f.threadIds).sort((a, b) => Math.max(0, ...b.messages.map(m => m.at || 0)) - Math.max(0, ...a.messages.map(m => m.at || 0)))[0];
+    return show(view || JSON.parse(sessionStorage.getItem('view')) || (first ? { name: 'project', id: first.id } : { name: 'setup' }));
+  }
+  if (e.type === 'feed') { feeds[e.key] = e.state; seenTo[e.key] ??= 0; if (e.key.startsWith('p:')) drawNav(); return; }
+  if (e.type === 'sheets') return drawSheets(e);
+  if (e.type === 'gone') { delete feeds[e.key]; return `p:${view.id}` === e.key ? show({ name: 'projects' }) : drawNav(); }
+  const engine = e.key.startsWith('engine:'), s = engine ? engines[e.key.slice(7)] : feeds[e.key];
+  if (!s) return;
+  if (e.type === 'patch') Object.assign(s, e.fields);
+  if (e.type === 'msg') s.messages.push(e.msg);
+  if (e.type === 'delta') s.messages.at(-1).text += e.text;
+  if (engine) drawLimits();
+  live.forEach(f => f(e));
+  if (e.type === 'msg' || (!engine && e.type === 'patch' && ['state', 'busy', 'changes', 'threadIds', 'finds'].some(k => k in e.fields))) drawNav();
+  if (e.type !== 'delta') for (const c of cards) { if (!c.node.isConnected) cards.delete(c); else if (c.key ? c.key === e.key || e.fields?.models || e.fields?.messages : e.fields?.finds || e.fields?.threadIds || e.fields?.app || e.fields?.state) c.draw(); }
+}
+setInterval(() => { if (engines.claude) { drawLimits(); live.forEach(f => f({ type: 'tick' })); } }, 30000);
+setInterval(() => live.forEach(f => f({ type: 'second' })), 1000);
+addEventListener('focus', () => live.forEach(f => f({ type: 'focus' })));
+document.querySelector('.shade').addEventListener('click', () => sidebar(false));
+document.querySelector('.brand button').append(icon('side'));
+document.querySelector('.brand button').addEventListener('click', () => sidebar(false));
+document.querySelector('aside').addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('drawer') && !document.querySelector('.pop')) sidebar(false); });
+for (const [b, act] of [['.settings', b => { pop(b, 'Settings', el('h3', {}, 'Replies'), repliesBox(), el('h3', {}, 'Colours'), fillTheme(el('div.theme', { role: 'group', 'aria-label': 'Colours' }))); }], ['.use', b => pop(b, 'Limits', limitsBox())]]) { const n = document.querySelector(b); n.addEventListener('click', () => act(n)); }
+document.querySelector('.settings').prepend(icon('gear'));
+
+(async () => {
+  for (let misses = 0; misses < 3; misses++) {
+    try {
+      const r = await fetch('/events', { headers: { 'X-Token': token } });
+      if (!r.ok) break;
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      for (let buf = ''; ;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (buf + value).split('\n');
+        buf = lines.pop();
+        for (const l of lines) { receive(JSON.parse(l)); misses = 0; }
+      }
+    } catch (e) { console.error(e); }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  document.querySelector('.gone').hidden = false;
+})();
+</script>
+</body>
+</html>
