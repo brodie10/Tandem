@@ -37,7 +37,10 @@ const alive = p => p && p.pid && p.exitCode === null && p.signalCode === null;
 const killTree = p => new Promise(res => {
   if (!alive(p)) return res();
   if (process.platform !== 'win32') { p.kill('SIGKILL'); return res(); }
-  execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true }, () => res());
+  execFile(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/PID', String(p.pid), '/T', '/F'], { windowsHide: true, timeout: 1000 }, err => {
+    if (err && alive(p)) p.kill('SIGKILL');
+    res();
+  });
 });
 
 const within = (promise, ms) => { let t; return Promise.race([promise, new Promise(r => { t = setTimeout(r, ms); })]).finally(() => clearTimeout(t)); };

@@ -1,5 +1,4 @@
-// The two CLI tools manage their own sign-in. Cloud keys go to Tandem's local
-// server only when the user connects. They never become part of a project draft.
+// Official tools handle sign-in. API keys are submitted only by explicit choice.
 function onboardingPage() {
   const providers = [
     { id: 'claude', name: 'Claude Code', maker: 'Anthropic', account: 'Claude',
@@ -8,9 +7,18 @@ function onboardingPage() {
       url: 'https://learn.chatgpt.com/docs/codex/cli', command: 'codex login' },
   ];
   const cloud = [
-    { id: 'gemini', name: 'Google Gemini', url: 'https://aistudio.google.com/apikey' },
-    { id: 'grok', name: 'xAI Grok', url: 'https://console.x.ai/team/default/api-keys' },
-    { id: 'deepseek', name: 'DeepSeek', url: 'https://platform.deepseek.com/api_keys' },
+    { id: 'gemini', name: 'Google Gemini', url: 'https://aistudio.google.com/apikey',
+      tool: 'Antigravity CLI', install: 'https://antigravity.google/docs/getting-started/?tab=cli',
+      action: 'Sign in with Google', command: 'agy login',
+      info: 'Install Google’s Antigravity CLI first. Tandem checks for a signed-in account and opens your browser if needed. Your Antigravity limits apply.' },
+    { id: 'grok', name: 'xAI Grok', url: 'https://console.x.ai/team/default/api-keys',
+      tool: 'Grok Build CLI', install: 'https://docs.grok.com/build/overview',
+      action: 'Sign in with Grok', command: 'grok login',
+      info: 'Install Grok Build CLI first. Tandem checks for a signed-in account and opens your browser if needed. Your plan must include Grok Build access.' },
+    { id: 'deepseek', name: 'DeepSeek', url: 'https://platform.deepseek.com/api_keys',
+      tool: 'DeepSeek Harness CLI', install: 'https://github.com/deepseek-ai/deepseek-harness#readme',
+      action: 'Connect signed-in account', command: 'dsh web',
+      info: 'Install the Harness CLI with npm install -g @deepseek-ai/dsh. Run dsh web and sign in there first. Requests use your prepaid DeepSeek Open Platform balance.' },
   ].filter(p => engines[p.id]);
   const returning = Object.keys(feeds).some(k => k.startsWith('p:'));
   const main = document.querySelector('main');
@@ -108,12 +116,12 @@ function onboardingPage() {
   }
 
   function apiConnections() {
-    let current, pending = false;
+    let current, pending = '', keyMode = false, attempt = 0;
     const id = 'onb-api-editor';
     const editor = el('div.onb-api-editor', { id, hidden: true });
     const title = el('label', { htmlFor: 'onb-key' });
     const help = el('p.onb-api-terms', { id: 'onb-api-terms' },
-      'Tandem keeps your key in memory until you disconnect or close the app. Automatic tasks and teams can send prompts, responses and project text to any connected provider. API charges may apply.');
+      'Automatic tasks and teams can send prompts, replies and project text to connected providers. Usage limits and charges may apply.');
     const error = el('p.onb-api-error', { id: 'onb-api-error', role: 'alert', hidden: true });
     const field = el('input.onb-key', { type: 'password', id: 'onb-key', autocomplete: 'off', spellcheck: false,
       autocapitalize: 'none', placeholder: 'Paste API key', 'aria-describedby': 'onb-api-terms onb-api-error',
@@ -124,15 +132,30 @@ function onboardingPage() {
         if (e.key === 'Escape') { e.preventDefault(); select(current); }
       } });
     const submit = el('button.onb-connect.primary', { onclick: connect }, 'Connect');
-    const disconnect = el('button.onb-disconnect', { onclick: () => change(true) }, 'Disconnect');
+    const disconnect = el('button.onb-disconnect', { onclick: () => change('disconnect') }, 'Disconnect');
+    const accountInfo = el('p.onb-account-info', { id: 'onb-account-info', role: 'status' });
+    const install = el('span.onb-api-link');
+    const login = el('button.onb-login.primary', { 'aria-describedby': 'onb-account-info onb-api-terms',
+      onclick: () => change('signin') });
+    const cancel = el('button.onb-cancel', { onclick: () => change('disconnect') }, 'Cancel sign-in');
+    const account = el('div.onb-account', {}, accountInfo, el('div.onb-account-actions', {}, login, cancel, install));
+    const toggle = el('button.onb-toggle.quiet', { onclick: () => {
+      if (pending || !current || engines[current.id].status !== 'unavailable') return;
+      field.value = '';
+      error.hidden = true;
+      keyMode = !keyMode;
+      update();
+      (keyMode ? field : login).focus();
+    } });
     const guide = el('span.onb-api-link');
     const signIn = el('div.onb-api-signin', {}, el('div.onb-api-label', {}, title, guide),
-      el('div.onb-api-entry', {}, field, submit));
+      el('div.onb-api-entry', {}, field, submit),
+      el('p.onb-api-terms', {}, 'Keys stay in memory until you disconnect or close Tandem. API charges may apply.'));
     const models = el('p', { role: 'status' });
     const chat = el('button.onb-start-chat', { onclick: () => show({ name: 'chats', provider: current.id }) }, 'Open chat', icon('go'));
-    const connected = el('div.onb-api-active', {}, models, chat, disconnect,
-      el('span.meta', {}, 'Disconnecting stops active requests and starts a fresh chat next time.'));
-    editor.append(signIn, connected, error, help);
+    const detail = el('span.meta');
+    const connected = el('div.onb-api-active', {}, models, chat, disconnect, detail);
+    editor.append(account, signIn, connected, error, toggle, help);
     const choices = cloud.map(p => {
       const status = el('span.onb-api-status');
       const node = el('button.onb-api-choice.' + p.id, { 'aria-controls': id, onclick: () => select(p) },
@@ -145,7 +168,9 @@ function onboardingPage() {
       field.value = '';
       error.hidden = true;
       current = current === p ? null : p;
+      keyMode = false;
       if (current) {
+        install.replaceChildren(webLink(p.install, [p.tool + ' setup', icon('go')]));
         title.textContent = p.name + ' API key';
         const link = webLink(p.url, ['Get API key', icon('go')]);
         link.setAttribute('aria-label', 'Get a ' + p.name + ' API key in your browser');
@@ -153,7 +178,7 @@ function onboardingPage() {
       }
       update();
       if (!current) choices.find(c => c.p === p).node.focus();
-      else (signIn.hidden ? disconnect : field).focus();
+      else (connected.hidden ? cancel.hidden ? login : cancel : chat).focus();
     }
 
     function showError(text) {
@@ -169,23 +194,32 @@ function onboardingPage() {
         field.focus();
         return;
       }
-      return change(false);
+      return change('connect');
     }
 
-    async function change(remove) {
-      if (pending || !current) return;
-      pending = true;
+    async function change(action) {
+      const remove = action === 'disconnect', signing = action === 'signin';
+      if (!current || (pending && !(remove && pending === 'signin'))) return;
+      if (signing && (keyMode || engines[current.id].status !== 'unavailable')) return;
+      const seq = ++attempt;
+      pending = action;
       error.hidden = true;
       const app = current.id;
       try {
-        const request = remove ? api('provider.disconnect', { app })
-          : api('provider.connect', { app, key: field.value.trim() });
+        const request = api('provider.' + action, action === 'connect' ? { app, key: field.value.trim() } : { app });
         field.value = '';
         update();
         const result = await request;
+        if (attempt !== seq) return;
         if (result.error) {
           // Never copy a raw provider or network error into the document.
           const hints = {
+            install: 'Install ' + current.tool + ' using the setup link, then try again.',
+            unsupported: 'Update ' + current.tool + ' and check that your account has access.',
+            launch: 'Couldn’t open ' + current.tool + '. Check the installation and try again.',
+            login: 'Run “' + current.command + '” in a terminal, finish signing in and try again.',
+            agent: 'Couldn’t verify this account. Check ' + current.tool + ' and try again.',
+            cancelled: 'Connection cancelled.',
             key: 'Check your API key, then paste it again.',
             permission: 'Check that this key can access the provider’s models.',
             models: 'This key has no supported text models. Check your model access.',
@@ -194,50 +228,70 @@ function onboardingPage() {
             busy: 'Wait for the current request to finish and try again.',
             service: 'The provider is unavailable. Try again later.',
             network: 'Check your internet connection and try again.',
-            timeout: 'The provider took too long to respond. Try again.',
+            timeout: signing ? 'Sign-in timed out. Finish signing in with ' + current.tool + ' and try again.'
+              : 'The provider took too long to respond. Try again.',
           };
           showError(Object.hasOwn(hints, result.reason) ? hints[result.reason]
-            : remove ? 'Couldn’t disconnect. Try again or close Tandem.' : 'Couldn’t connect. Check your API key and try again.');
+            : remove ? 'Couldn’t disconnect. Try again or close Tandem.' : signing ? 'Couldn’t verify sign-in. Check ' + current.tool + ' and try again.'
+            : 'Couldn’t connect. Check your API key and try again.');
         }
       } catch {
-        showError('Tandem couldn’t finish the request. Try again.');
+        if (seq === attempt) showError('Tandem couldn’t finish the request. Try again.');
       } finally {
-        field.value = '';
-        pending = false;
-        update();
-        if (!error.hidden && !signIn.hidden) field.focus();
+        if (seq === attempt) {
+          field.value = '';
+          pending = '';
+          update();
+          if (!error.hidden && connected.hidden) (keyMode ? field : login).focus();
+        }
       }
     }
 
     function update() {
       for (const { p, node, status } of choices) {
-        const state = engines[p.id].status;
-        node.disabled = pending;
+        const { status: state, auth } = engines[p.id];
+        node.disabled = !!pending;
         node.setAttribute('aria-expanded', String(current === p));
-        if (node.dataset.state !== state) {
+        if (node.dataset.state !== state || node.dataset.auth !== auth) {
+          node.dataset.auth = auth || '';
           node.dataset.state = state;
-          if (state === 'ready') status.replaceChildren(icon('done'), 'Connected');
-          else status.replaceChildren(state === 'starting' ? 'Connecting…' : 'Add API key');
+          if (state === 'ready') status.replaceChildren(icon('done'), auth === 'account' ? 'Account connected' : 'API key connected');
+          else status.replaceChildren(state === 'starting' ? 'Connecting…' : 'Account or API key');
         }
       }
       editor.hidden = !current;
       if (!current) return;
       const e = engines[current.id];
       const ready = e.status === 'ready';
-      const busy = pending || e.status === 'starting';
-      signIn.hidden = ready;
+      const busy = !!pending || e.status === 'starting';
+      const signing = !ready && (pending === 'signin' || (e.status === 'starting' && e.auth === 'account'));
+      if (e.status === 'starting') keyMode = e.auth === 'api';
+      signIn.hidden = ready || !keyMode;
+      account.hidden = ready || keyMode;
+      accountInfo.textContent = !signing ? current.info : current.id === 'deepseek'
+        ? 'Checking your Harness sign-in…' : 'Checking your account. Finish signing in if your browser opens.';
+      toggle.hidden = ready || busy;
+      toggle.textContent = keyMode ? 'Use an account instead' : 'Use an API key instead';
+      login.textContent = current.action;
+      login.disabled = busy;
+      login.hidden = signing;
+      cancel.hidden = !signing;
+      cancel.disabled = pending === 'disconnect';
       connected.hidden = !ready;
       submit.disabled = disconnect.disabled = field.disabled = chat.disabled = busy;
       submit.textContent = busy ? 'Connecting…' : 'Connect';
       disconnect.textContent = busy ? 'Disconnecting…' : 'Disconnect';
       if (ready) {
         field.value = '';
+        detail.textContent = e.auth === 'account'
+          ? 'Disconnecting stops requests in Tandem. You’ll stay signed in to ' + current.tool + '.'
+          : 'Disconnecting removes the key from memory and stops active requests.';
         const available = (e.models || []).map(m => m.name || m.id);
         models.textContent = available.length ? available.join(' · ') : current.name + ' is connected.';
       }
     }
     const node = el('div.onb-api', {}, el('div.onb-api-head', {},
-      el('h2', {}, 'Connect with an API key'), el('span.meta', {}, 'Text only')),
+      el('h2', {}, 'Connect an account'), el('span.meta', {}, 'Text only')),
       el('div.onb-api-choices', {}, ...choices.map(c => c.node)), editor);
     return { node, update };
   }
@@ -254,7 +308,7 @@ function onboardingPage() {
   const actions = el('div.onb-actions', {}, summary, check, teams, start);
   const content = el('div.onb-content', {},
     el('div.onb-intro', {}, el('h1', {}, returning ? 'Your connections' : 'Welcome to Tandem'), intro),
-    demo, remote?.node, remote && el('h2.onb-cli-heading', {}, 'Connect with a command-line tool'),
+    demo, remote?.node, remote && el('h2.onb-cli-heading', {}, 'Claude Code and Codex'),
     el('div.onb-providers', {}, ...cards.map(card => card.node)), actions,
     el('p.onb-privacy', {}, 'Tandem saves project history on this PC. Prompts, attachments and relevant files may be sent to the providers you use. Your account limits and charges apply.'),
     el('div.onb-version', {}, el('span', {}, 'Node.js ' + nodeVersion + (portable ? ' included' : ' detected')), updates));
@@ -283,13 +337,13 @@ function onboardingPage() {
       : busy ? 'Checking your connections…'
       : active.length > 1 ? active.length + ' providers are connected.'
       : active.length ? active[0].name + ' is ready.'
-      : checked ? 'No connection yet. Connect an API key or finish signing in to a tool.'
+      : checked ? 'No connection yet. Sign in to a provider or add an API key.'
       : 'After signing in to Claude Code or Codex, select Check again.';
     if (summary.textContent !== text) summary.textContent = text;
     if (focusCheck && check.hidden) start.focus();
   }
   draw();
   live.push(e => {
-    if (e.key?.startsWith('engine:') && ['status', 'need', 'keyWarning', 'models'].some(k => k in (e.fields || {}))) draw();
+    if (e.key?.startsWith('engine:') && ['status', 'need', 'keyWarning', 'models', 'auth'].some(k => k in (e.fields || {}))) draw();
   });
 }

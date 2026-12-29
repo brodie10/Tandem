@@ -61,6 +61,11 @@ button.onb-api-choice[aria-expanded=true] { background: var(--onb-fill); border-
 .onb-api-label { flex-wrap: wrap; margin-bottom: 7px; font-weight: 550; }
 .onb-api-link a { color: var(--onb-teal); display: inline-flex; gap: 4px; align-items: center; text-underline-offset: 3px; }
 .onb-api-link svg { width: 14px; height: 14px; transform: rotate(-45deg); }
+.onb-account { display: grid; gap: 12px; }
+.onb-account-info { line-height: 1.55; overflow-wrap: anywhere; }
+.onb-account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.onb-api-signin .onb-api-terms { margin-top: 7px; }
+button.onb-toggle { justify-self: start; color: var(--onb-teal); padding: 2px 0; font-size: 13px; }
 .onb-api-entry button { min-height: 37px; }
 .onb-key {
   flex: 1 1 auto; min-width: 0; min-height: 37px; border: 1px solid var(--control); border-radius: var(--r);

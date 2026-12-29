@@ -30,14 +30,14 @@ const PAGE = asset('window.html').replaceAll('__NAME__', NAME)
   .replace('/*__FEATURE_STYLES__*/', () => ['workspace.css', 'shell.css', 'dashboard.css', 'onboarding.css'].map(asset).join('\n'))
   .replace('/*__FEATURE_SCRIPTS__*/', () => ['workspace.js', 'team-ui.js', 'provider-ui.js', 'dashboard.js', 'demo.js', 'onboarding.js'].map(asset).join('\n'));
 
-function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser, cloudFetch } = {}) {
+function createApp({ tools = { claude: findTool('claude'), codex: findTool('codex') }, dataDir = DATA_DIR, web = createWeb(), onIdle = () => {}, find = findTool, freshPath = readPath, openLink = openInBrowser, cloudFetch, accountTools = {} } = {}) {
   const token = crypto.randomBytes(32).toString('hex');
   const clients = new Set();
   const app = { name: NAME, tools, web, finding: null, dataDir, workDir: path.join(dataDir, 'empty'), token };
   fs.mkdirSync(app.workDir, { recursive: true });
   app.emit = o => { const line = JSON.stringify(o) + '\n'; for (const c of clients) c.write(line); };
   const engines = app.engines = { claude: new Claude(app), codex: new Codex(app) };
-  for (const id of CLOUD) engines[id] = new Cloud(app, id, cloudFetch);
+  for (const id of CLOUD) engines[id] = new Cloud(app, id, cloudFetch, { refresh: freshPath, ...accountTools });
   const statesOf = items => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.state]));
   const chats = app.chats = Object.fromEntries(Object.keys(NAMES).map(id => [id, new SideChat(app, id)]));
   const projects = app.projects = new Projects(app);
@@ -90,15 +90,22 @@ function createApp({ tools = { claude: findTool('claude'), codex: findTool('code
   const project = b => projects.get(b.id);
   const thread = b => project(b).thread(b.tid);
   function apiProvider(id) {
-    if (!CLOUD.includes(id)) throw Object.assign(new Error('Choose an API provider from Setup.'), { code: 400 });
+    if (!CLOUD.includes(id)) throw Object.assign(new Error('Choose a provider from Setup.'), { code: 400 });
     return engines[id];
   }
   // Everything the page can ask for. Nothing a model writes can reach these.
   const actions = {
+    'provider.signin': async b => {
+      const engine = apiProvider(b.app);
+      if (engine.state.status !== 'unavailable')
+        throw Object.assign(new Error('Disconnect the current provider first.'), { code: 409, reason: 'busy' });
+      await engine.signIn();
+      return true;
+    },
     'provider.connect': async b => {
       const engine = apiProvider(b.app);
       if (engine.state.status !== 'unavailable')
-        throw Object.assign(new Error('Disconnect the current key first.'), { code: 409, reason: 'busy' });
+        throw Object.assign(new Error('Disconnect the current provider first.'), { code: 409, reason: 'busy' });
       const key = b.key;
       delete b.key;
       if (typeof key !== 'string' || !key.trim() || key.length > 4096)

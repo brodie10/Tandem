@@ -36,7 +36,8 @@ function setup(request) {
     live.forEach(fn => fn({ type: 'patch', key: 'engine:' + app, fields }));
   }
   return { get, patch, field: get('input.onb-key'), connect: get('button.onb-connect.primary'),
-    choose: name => get('button.onb-api-choice.' + name).onclick() };
+    choose: name => get('button.onb-api-choice.' + name).onclick(),
+    useKey(name) { this.choose(name); get('button.onb-toggle.quiet').onclick(); } };
 }
 
 test('API key entry is masked, never submitted by switching providers and reset on collapse', () => {
@@ -44,7 +45,7 @@ test('API key entry is masked, never submitted by switching providers and reset 
   assert.equal(ui.field.type, 'password');
   assert.equal(ui.field.autocomplete, 'off');
   for (const provider of ['gemini', 'grok', 'deepseek']) {
-    ui.choose(provider);
+    ui.useKey(provider);
     assert.equal(ui.field.value, '');
     ui.field.value = 'discard-me';
   }
@@ -61,7 +62,7 @@ test('A single connected API provider enables projects, shows model names and ca
   });
   const start = ui.get('button.primary');
   assert.equal(start.hidden, true);
-  ui.choose('gemini');
+  ui.useKey('gemini');
   ui.field.value = ' sample-key ';
   const pending = ui.connect.onclick();
   assert.equal(ui.field.value, '');
@@ -88,7 +89,7 @@ test('Empty keys are rejected locally and provider errors cannot echo the key', 
     attempts++;
     return { error: 'Rejected ' + body.key, reason: 'permission' };
   });
-  ui.choose('grok');
+  ui.useKey('grok');
   ui.field.value = '   ';
   await ui.connect.onclick();
   assert.equal(attempts, 0);
@@ -101,4 +102,64 @@ test('Empty keys are rejected locally and provider errors cannot echo the key', 
   assert.doesNotMatch(error.textContent, /sensitive-example/);
   assert.equal(ui.field.value, '');
   assert.equal(ui.connect.disabled, false);
+});
+
+test('Each provider offers account sign-in first without sending a key', async () => {
+  for (const app of ['gemini', 'grok', 'deepseek']) {
+    const calls = [];
+    const ui = setup(async (action, body) => { calls.push([action, { ...body }]); return { data: true }; });
+    ui.choose(app);
+    assert.equal(ui.get('div.onb-api-signin').hidden, true);
+    assert.equal(ui.get('div.onb-account').hidden, false);
+    if (app === 'deepseek') assert.match(ui.get('p.onb-account-info').textContent, /prepaid/);
+    ui.get('button.onb-toggle.quiet').onclick();
+    ui.field.value = 'stale-key';
+    ui.get('button.onb-toggle.quiet').onclick();
+    assert.equal(ui.field.value, '');
+    const login = ui.get('button.onb-login.primary');
+    const task = login.onclick();
+    assert.equal(login.disabled, true);
+    ui.patch(app, { auth: 'account', status: 'ready', models: [{ name: 'Model' }] });
+    await task;
+    assert.equal(ui.get('div.onb-api-active').hidden, false);
+    assert.equal(ui.get('div.onb-account').hidden, true);
+    assert.deepEqual(calls, [['provider.signin', { app }]]);
+  }
+});
+
+test('Missing software offers setup help and never retries with a key', async () => {
+  const calls = [];
+  const ui = setup(async action => { calls.push(action); return { error: 'private path', reason: 'install' }; });
+  ui.choose('gemini');
+  await ui.get('button.onb-login.primary').onclick();
+  assert.deepEqual(calls, ['provider.signin']);
+  const message = ui.get('p.onb-api-error').textContent;
+  assert.match(message, /Install Antigravity CLI/);
+  assert.doesNotMatch(message, /private path/);
+  assert.equal(ui.get('div.onb-api-signin').hidden, true);
+  assert.equal(ui.get('button.onb-toggle.quiet').hidden, false);
+});
+
+test('Cancel sign-in discards late results, even after switching providers', async () => {
+  const calls = [];
+  let finish;
+  const ui = setup(async (action, { app }) => {
+    calls.push([action, app]);
+    if (action === 'provider.signin') return new Promise(resolve => { finish = resolve; });
+    return { data: true };
+  });
+  ui.choose('grok');
+  const task = ui.get('button.onb-login.primary').onclick();
+  ui.patch('grok', { status: 'starting', auth: 'account' });
+  const cancel = ui.get('button.onb-cancel');
+  assert.equal(cancel.hidden, false);
+  await cancel.onclick();
+  ui.patch('grok', { status: 'unavailable', auth: '' });
+  ui.useKey('deepseek');
+  ui.field.value = 'keep-unsubmitted';
+  finish({ error: 'late failure', reason: 'login' });
+  await task;
+  assert.equal(ui.field.value, 'keep-unsubmitted');
+  assert.equal(ui.get('p.onb-api-error').hidden, true);
+  assert.deepEqual(calls, [['provider.signin', 'grok'], ['provider.disconnect', 'grok']]);
 });

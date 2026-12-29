@@ -1,7 +1,8 @@
 'use strict';
-// Opt-in, text-only API connections. The provider key and conversation history
+// Opt-in, text-only account and API connections. The provider key and conversation history
 // stay in this process. Only an opaque session ID can reach project storage.
 const { randomUUID } = require('node:crypto');
+const { openAccount } = require('./accounts.js');
 const { NAMES } = require('./providers.js');
 
 // Use a fixed origin per provider and a short list of general-purpose models.
@@ -107,19 +108,22 @@ class Cloud {
   // run under credentials connected after the user approved the job.
   connection = 0;
   #key = '';
+  #account = null;
+  #accountOptions;
   #requests = new Set();
   #sessions = new Map();
   #fetch;
-  constructor(app, id, fetchImpl = globalThis.fetch) {
+  constructor(app, id, fetchImpl = globalThis.fetch, accountOptions = {}) {
     if (!Object.hasOwn(providers, id)) throw new Error('Unknown API provider.');
     this.app = app;
     this.name = id;
     this.#fetch = fetchImpl;
+    this.#accountOptions = accountOptions;
     this.state = { ...this.offline(), limits: {} };
   }
   offline() {
-    return { status: 'unavailable', need: 'key', models: [], plan: '', keyWarning: '',
-      notice: 'Connect ' + NAMES[this.name] + ' with an API key in Setup.' };
+    return { status: 'unavailable', need: 'key', auth: '', models: [], plan: '', keyWarning: '',
+      notice: 'Sign in to ' + NAMES[this.name] + ' or add an API key in Setup.' };
   }
   patch(fields) {
     Object.assign(this.state, fields);
@@ -129,7 +133,7 @@ class Cloud {
   async readLimits() { /* The account's API console shows billed usage. */ }
   hasSession(id) { return this.#sessions.has(id); }
   check(model, effort) {
-    if (!this.#key) return this.state.notice || 'Connect this provider in Setup.';
+    if (!this.#account && !this.#key) return this.state.notice || 'Connect this provider in Setup.';
     if (!this.state.models.some(m => m.id === model)) return 'Pick a model from the list.';
     return effort ? 'This model has no adjustable effort level in Tandem.' : '';
   }
@@ -158,7 +162,32 @@ class Cloud {
     }
   }
 
+  async signIn() {
+    if (this.#requests.size || this.#key || this.#account)
+      throw new CloudError('busy', 'Disconnect the current provider first.', 409);
+    this.connection++;
+    const controller = new AbortController();
+    this.#requests.add(controller);
+    this.#sessions.clear();
+    this.patch({ ...this.offline(), auth: 'account', status: 'starting', notice: 'Checking account sign-in…' });
+    try {
+      const account = await openAccount(this.name, controller.signal, this.#accountOptions);
+      if (controller.signal.aborted) throw cancelled();
+      const models = account.models.map(({ id, name }) =>
+        ({ id, name, about: 'Text only', efforts: [], defaultEffort: '', sees: false, auto: true }));
+      this.#account = account;
+      this.patch({ status: 'ready', need: '', notice: '', models, plan: 'Account',
+        keyWarning: this.name === 'deepseek' ? 'DeepSeek uses your prepaid Open Platform balance.'
+          : NAMES[this.name] + ' account limits and usage charges may apply.' });
+    } catch (error) {
+      if (controller.signal.aborted) throw cancelled();
+      const safe = new CloudError(error.reason, error.message, error.code);
+      this.patch({ ...this.offline(), notice: safe.message });
+      throw safe;
+    } finally { this.#requests.delete(controller); }
+  }
   async connect(key) {
+    if (this.#account) throw new CloudError('busy', 'Disconnect the current account first.', 409);
     if (this.#requests.size) throw new CloudError('busy', 'Wait for current requests to finish or disconnect first.', 409);
     key = typeof key === 'string' ? key.trim() : '';
     if (!/^[!-~]{8,512}$/.test(key)) throw new CloudError('key', 'Enter a valid API key without spaces.');
@@ -167,7 +196,7 @@ class Cloud {
     this.#requests.add(controller);
     this.#key = '';
     this.#sessions.clear();
-    this.patch({ ...this.offline(), status: 'starting', notice: 'Checking model access…' });
+    this.patch({ ...this.offline(), auth: 'api', status: 'starting', notice: 'Checking model access…' });
     try {
       const list = await this.#request(key, controller);
       if (controller.signal.aborted) throw cancelled();
@@ -188,6 +217,7 @@ class Cloud {
   }
   disconnect() {
     this.connection++;
+    this.#account = null;
     this.#key = '';
     this.#sessions.clear();
     for (const controller of this.#requests) controller.abort();
@@ -221,7 +251,18 @@ class Cloud {
       body.response_format = this.name === 'deepseek' ? { type: 'json_object' }
         : { type: 'json_schema', json_schema: { name: 'tandem_answer', strict: true, schema: o.schema } };
     }
-    const text = await this.#request(this.#key, controller, body, o.schema ? undefined : hooks.delta);
+    let text;
+    if (this.#account) {
+      try {
+        text = await this.#account.ask(o, history, controller.signal);
+      } catch (error) {
+        throw new CloudError(error.reason, error.message, error.code);
+      }
+      controller.signal.throwIfAborted();
+      if (!o.schema) hooks.delta?.(text);
+    } else {
+      text = await this.#request(this.#key, controller, body, o.schema ? undefined : hooks.delta);
+    }
     controller.signal.throwIfAborted();
     const output = o.schema ? parse(text) : undefined;
     if (o.schema && !matches(output, o.schema)) throw invalid();

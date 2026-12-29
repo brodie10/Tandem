@@ -101,8 +101,9 @@ function modelWait(value) {
 
 function billingNotice(ids) {
   const ready = ids.filter(id => engines[id]?.status === 'ready' && engines[id].keyWarning);
-  const paid = ready.filter(id => apiProviders.includes(id)).map(id => names[id]);
-  const warnings = ready.filter(id => !apiProviders.includes(id)).map(id => engines[id].keyWarning);
+  const byKey = id => apiProviders.includes(id) && engines[id].auth !== 'account';
+  const paid = ready.filter(byKey).map(id => names[id]);
+  const warnings = ready.filter(id => !byKey(id)).map(id => engines[id].keyWarning);
   if (paid.length) warnings.push('API usage may be billed separately for ' + paid.join(', ') + '.');
   return warnings.join('\n');
 }

@@ -11,7 +11,8 @@ const { createApp } = require(path.join(root, 'server.js'));
 
 async function check() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tandem-test-'));
-  const app = createApp({ tools: { claude: null, codex: null }, dataDir });
+  const app = createApp({ tools: { claude: null, codex: null }, dataDir,
+    accountTools: { find: () => null, refresh: async () => {} } });
   try {
     await app.listen();
     const base = new URL(app.url).origin;
@@ -59,6 +60,11 @@ async function check() {
     const post = (origin, body) => fetch(base + '/api', {
       method: 'POST', headers: { ...headers, origin }, body: JSON.stringify(body),
     });
+    assert.equal((await post('https://example.org', { do: 'provider.signin', app: 'grok' })).status, 403);
+    for (const app of ['gemini', 'grok', 'deepseek']) {
+      const missing = await post(base, { do: 'provider.signin', app });
+      assert.equal((await missing.json()).reason, 'install');
+    }
     assert.equal((await post('https://example.org', { do: 'provider.connect', app: 'gemini' })).status, 403);
     assert.equal((await post(base, { do: 'provider.connect', app: 'claude' })).status, 400);
     assert.equal((await post(base, { do: 'provider.connect', app: 'gemini', key: '' })).status, 400);

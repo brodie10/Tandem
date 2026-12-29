@@ -10,7 +10,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("One workspace for Claude Code and Codex")]
 [assembly: AssemblyProduct("Tandem")]
 [assembly: AssemblyCompany("Tandem contributors")]
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
 
 internal static class Launcher
 {

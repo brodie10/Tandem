@@ -43,7 +43,8 @@ function editAgent(initial = {}, saved = () => {}) {
     const e = engines[provider.value];
     fill(model, (e?.models || []).map(m => [m.id, m.name || m.id]), keep);
     modelHint.textContent = !e ? 'Automatic picks an available provider and model for each new task.'
-      : e.status === 'ready' ? 'This agent will use ' + names[provider.value] + (apiProviders.includes(provider.value) ? ' for text tasks. API usage may incur charges.' : '.')
+      : e.status === 'ready' ? 'This agent will use ' + names[provider.value] + (e.auth === 'account' ? ' for text tasks. Account limits and charges apply.'
+        : apiProviders.includes(provider.value) ? ' for text tasks. API usage may incur charges.' : '.')
       : 'You can save this profile now. Connect ' + names[provider.value] + ' in Setup before assigning work.';
     efforts(power);
   }

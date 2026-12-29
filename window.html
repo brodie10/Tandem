@@ -1379,7 +1379,7 @@ function limitOf(app, key) {
 }
 const tightest = apps => apps.flatMap(a => WINDOWS.map(([k]) => limitOf(a, k))).filter(x => x.known).sort((a, b) => b.percent - a.percent)[0];
 const meters = () => [...cliProviders, ...apiProviders.filter(id => engines[id]?.status === 'ready')].map(app => {
-  if (apiProviders.includes(app)) return el('div.' + app, {}, el('div.head', {}, appTag(app), el('span.meta', {}, 'API billing')),
+  if (apiProviders.includes(app)) return el('div.' + app, {}, el('div.head', {}, appTag(app), el('span.meta', {}, engines[app].auth === 'account' ? 'Account usage' : 'API billing')),
     el('p.meta', {}, 'Usage and charges are available from your provider.'));
   const e = engines[app], read = Math.max(0, ...Object.values(e.limits).map(w => w.readAt || 0)), plan = e.plan && `${e.plan[0].toUpperCase()}${e.plan.slice(1)}`;
   return el(`div.${app}`, {}, el('div.head', {}, appTag(app), el('span.meta', {}, e.status === 'unavailable' ? 'Not available' : [plan, read && `as of ${when(read)}`].filter(Boolean).join(', '))),
