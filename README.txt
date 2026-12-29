@@ -1,7 +1,7 @@
 Tandem for Windows
 
-For the portable app, download Tandem.exe from the latest release.
-https://github.com/brodie10/Tandem/releases/latest
+For the sign-in preview, download the Windows build artifact from GitHub.
+The latest stable release still uses API keys. See README.md for links.
 
 Double-click Tandem.exe and try the Interactive demo without an account.
 Open Setup and select a provider. Each sign-in uses the provider's own tool.

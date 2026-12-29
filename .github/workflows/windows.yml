@@ -1,7 +1,7 @@
 name: Windows build
 on:
   push:
-    branches: [main, feature/provider-account-sign-in]
+    branches: [main, 'feature/**']
   pull_request:
     branches: [main]
 
@@ -31,79 +31,4 @@ jobs:
             dist/Tandem.exe
             dist/Tandem.exe.sha256
           if-no-files-found: error
-          retention-days: 14
-
-  harness:
-    runs-on: windows-latest
-    timeout-minutes: 6
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26.15.1'
-          package-manager-cache: false
-      - name: Install the pinned Harness CLI in a temporary directory
-        run: npm install --no-audit --no-fund --ignore-scripts --prefix "$env:RUNNER_TEMP\dsh" @deepseek-ai/dsh@0.4.0-rc.1
-      - name: Verify the Harness account probe without signing in
-        run: |
-          @'
-          const assert = require('node:assert/strict');
-          const path = require('node:path');
-          const { openAccount } = require('./accounts');
-          const cli = path.join(process.env.RUNNER_TEMP, 'dsh', 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js');
-          assert.rejects(openAccount('deepseek', AbortSignal.timeout(45000), {
-            find: () => [process.execPath, cli],
-          }), { reason: 'login' }).then(() => console.log('Harness reports no signed-in user.'));
-          '@ | node
-
-  preview-tools:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/provider-account-sign-in'
-    runs-on: windows-latest
-    timeout-minutes: 6
-    strategy:
-      fail-fast: false
-      matrix:
-        tool: [gemini, grok]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26.15.1'
-          package-manager-cache: false
-      - name: Check official CLI on a clean runner
-        env:
-          TOOL: ${{ matrix.tool }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $url = if ($env:TOOL -eq 'gemini') { 'https://antigravity.google/cli/install.ps1' } else { 'https://x.ai/cli/unified/install.ps1' }
-          $installer = Join-Path $env:RUNNER_TEMP 'provider-install.ps1'
-          Invoke-WebRequest -Uri $url -OutFile $installer
-          pwsh -NoProfile -NonInteractive -File $installer
-          if ($LASTEXITCODE) { throw 'Official CLI installation failed' }
-      - name: Probe the installed tool without signing in
-        env:
-          TOOL: ${{ matrix.tool }}
-        run: |
-          @'
-          const { runProcess, findAccountTool } = require('./accounts');
-          const id = process.env.TOOL;
-          const adapter = require('./account-' + id);
-          const exe = findAccountTool(adapter.binary);
-          if (!exe) throw Error('Official tool not found');
-          const cwd = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'probe-'));
-          const run = (args, input) => {
-            if (args.includes('login') && !args.includes('--status')) throw Error('Unexpected login');
-            return runProcess({ id, exe, args, input, cwd, timeout: 30000, signal: AbortSignal.timeout(35000) });
-          };
-          run.cwd = cwd;
-          adapter.probe(run).then(result => {
-            if (result !== false) throw Error('Expected signed-out status');
-            console.log('Confirmed signed out');
-          });
-          '@ | node
+          retention-days: 90

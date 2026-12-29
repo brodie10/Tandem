@@ -8,7 +8,7 @@
 
 ## Get started
 
-1. Download **Tandem.exe** from Releases and double-click it. The executable includes Node.js. You need a Windows x64 PC with Microsoft Edge and .NET Framework 4.8.
+1. Double-click **Tandem.exe** in the extracted preview folder. For the stable version, use the download link above. The executable includes Node.js. You need a Windows x64 PC with Microsoft Edge and .NET Framework 4.8.
 2. Try the **Interactive demo** to follow a sample bug fix from the initial request through peer review. Click a node to inspect the work. The replay uses simulated responses, needs no account and leaves your projects alone.
 3. In **Setup**, select a provider. Install its official command-line tool once and sign in as described below. For Claude Code or Codex, select **Check again** after signing in. For the other providers, you can also select **Use an API key instead**.
 4. Pick **Teams → Use team** and choose a project. A folder is optional. For code changes, select a folder and limit access to the subfolders needed for your task.
@@ -102,7 +102,7 @@ You can also double-click `Open Tandem.vbs` in the source checkout if Windows Sc
 
 ## Test and build
 
-Run these commands from the repository root. Tests use temporary directories and do not send AI requests.
+Run these commands from the repository root. The tests use temporary directories and simulated providers. They do not send AI requests. To verify a real account separately, connect one provider in Setup, open its chat and send a short message only if you accept the displayed usage terms. Disconnect and reconnect to check whether the provider still recognizes your session.
 
 ```powershell
 node --test
