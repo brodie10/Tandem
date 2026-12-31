@@ -43,6 +43,17 @@ Choose **Request peer review** on an individual finished thread for a second opi
 
 For work that needs a different split, select **Project planner** above the message box. For example, ask it to update the installation guide and add tests for a separate module. The planner can divide one request into up to four threads. Keep changes to the same files together.
 
+## Standalone skills
+
+The four teams above are included in Tandem. If you want to use the same workflows in a single agent conversation, I also sell [standalone skills on Agensi](https://www.agensi.io/creators/brodie-bulman). Each comes with worked examples and a reusable template. They guide one agent through the specialist and review steps in sequence.
+
+| Skill | What you get | One-time price |
+| --- | --- | ---: |
+| [Bug Triage](https://www.agensi.io/skills/tandem-bug-triage-and-reproduction-planner) | A bug ticket and a test that distinguishes competing explanations | $7 |
+| [Build and Review](https://www.agensi.io/skills/tandem-build-and-review-for-small-code-changes) | A proposed patch or diff review with boundary tests | $12 |
+| [Product Research](https://www.agensi.io/skills/tandem-product-research-and-feature-prioritization) | A feature decision and a measurable pilot | $9 |
+| [Content Studio](https://www.agensi.io/skills/tandem-content-studio-for-product-launch-copy) | Launch copy checked against the approved brief | $5 |
+
 ## What's inside
 
 - **Custom agents** let you reuse a role, instructions, provider, model, effort and file permissions across projects.
